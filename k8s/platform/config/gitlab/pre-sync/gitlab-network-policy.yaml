@@ -88,6 +88,84 @@ spec:
             - port: "6379"
               protocol: TCP
 ---
+# Espejo de gitlab-bootstrap para los subcharts con labels MODERNOS
+# (certmanager controller/webhook/cainjector llevan app.kubernetes.io/instance=gitlab
+# pero NO release=gitlab). Mismas reglas para que el esquema de labels no decida cobertura.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: gitlab-modern-subcharts
+  namespace: repositories
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: gitlab
+  ingress:
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8181"
+              protocol: TCP
+            - port: "8080"
+              protocol: TCP
+            - port: "8075"
+              protocol: TCP
+            - port: "2222"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: gitlab
+      toPorts:
+        - ports:
+            - port: "8181"
+              protocol: TCP
+            - port: "8075"
+              protocol: TCP
+            - port: "2222"
+              protocol: TCP
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "6443"
+              protocol: TCP
+            - port: "8443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: gitlab
+      toPorts:
+        - ports:
+            - port: "8181"
+              protocol: TCP
+            - port: "8075"
+              protocol: TCP
+            - port: "2222"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: data-services
+            cnpg.io/cluster: postgres
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: data-services
+            app: redis
+            redis_setup_type: standalone
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
+---
 # El webhook de cert-manager del subchart gitlab es un admission webhook:
 # el apiserver llama a 10250 (serving TLS) y el kubelet hace probe a 6080 (/healthz).
 # Sin estas reglas queda 0/1 y bloquea la cadena de certificados del chart.

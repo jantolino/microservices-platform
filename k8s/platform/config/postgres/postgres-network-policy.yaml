@@ -10,7 +10,8 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # 1. GitLab (webservice, sidekiq y el Job migrations; labels legacy del chart)
+    # 1. GitLab (webservice, sidekiq y el Job migrations)
+    #    Esquema mixto del chart: se admite release=gitlab O instance=gitlab.
     - from:
         - namespaceSelector:
             matchLabels:
@@ -18,6 +19,12 @@ spec:
           podSelector:
             matchLabels:
               release: gitlab
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: repositories
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: gitlab
       ports:
         - port: 5432
     # 2. SonarQube

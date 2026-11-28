@@ -21,8 +21,9 @@ spec:
     # --- PICOS MÁXIMOS (Burst Protection / Undercommit) ---
     # NOTA DE ARQUITECTURA: Si sumamos los "limits" de TODOS los namespaces
     # repositories aloja GitLab (webservice, sidekiq, gitaly, kas, shell, toolbox,
-    # certmanager×2, migrations) — el chart completo necesita ~6 CPU y ~12Gi.
-    limits.cpu: "6000m"
+    # certmanager×2, migrations) — el chart completo necesita ~6 CPU estables;
+    # 8000m cubre el solapamiento de ReplicaSets durante rollouts.
+    limits.cpu: "8000m"
     limits.memory: "12Gi"
 
     # --- CONTROL PLANO (Anti-DDoS Interno) ---

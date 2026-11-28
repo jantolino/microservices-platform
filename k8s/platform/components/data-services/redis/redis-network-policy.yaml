@@ -27,22 +27,16 @@ spec:
             - port: "6379"
               protocol: TCP
     # 2. GitLab (namespace repositories): webservice, sidekiq y el Job migrations.
-    #    `app:` = workload del subchart (verificado con helm template de gitlab 9.11.2);
-    #    `release` = identidad del release (labels legacy del chart, sin app.kubernetes.io/instance):
-    #    sin este label cualquier pod de repositories con `app:` genérico entraría (label squatting).
+    #    Esquema de labels mixto del chart 9.x: subcharts propios usan labels legacy
+    #    (release=gitlab) y dependencias upstream labels modernos (instance=gitlab).
+    #    Se admiten ambos: ambos son identidad del release (anti-squatting igual).
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: repositories
             release: gitlab
-            app: webservice
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: repositories
-            release: gitlab
-            app: sidekiq
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: repositories
-            release: gitlab
-            app: migrations
+            app.kubernetes.io/instance: gitlab
       toPorts:
         - ports:
             - port: "6379"

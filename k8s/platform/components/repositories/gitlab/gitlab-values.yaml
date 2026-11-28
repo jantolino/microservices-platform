@@ -89,29 +89,63 @@ postgresql:
 upgradeCheck:
   enabled: false
 
-webservice:
-  logLevel: debug
-  replicas: 1
-  resources:
-    requests:
-      cpu: 100m
-      memory: 512Mi
-    limits:
-      cpu: 500m
-      memory: 1Gi
-
-sidekiq:
-  logLevel: debug
-  replicas: 1
-  resources:
-    requests:
-      cpu: 100m
-      memory: 512Mi
-    limits:
-      cpu: 500m
-      memory: 1Gi
-
+# En chart 9.x los subcharts van anidados bajo `gitlab:` (los keys a nivel raíz
+# son dead config) y las réplicas se controlan con minReplicas/maxReplicas (HPA).
 gitlab:
+  webservice:
+    logLevel: debug
+    minReplicas: 1
+    maxReplicas: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+
+  sidekiq:
+    logLevel: debug
+    minReplicas: 1
+    maxReplicas: 1
+    # resources es global a todos los pods de `sidekiq.pods` (all-in-1)
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+
+  gitaly:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+
+  gitlab-shell:
+    minReplicas: 1
+    maxReplicas: 1
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 250m
+        memory: 256Mi
+
+  migrations:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+
   gitlab-exporter:
     enabled: false
   registry:
