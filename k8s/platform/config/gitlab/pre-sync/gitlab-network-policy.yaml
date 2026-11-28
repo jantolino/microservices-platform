@@ -87,3 +87,31 @@ spec:
         - ports:
             - port: "6379"
               protocol: TCP
+---
+# El webhook de cert-manager del subchart gitlab es un admission webhook:
+# el apiserver llama a 10250 (serving TLS) y el kubelet hace probe a 6080 (/healthz).
+# Sin estas reglas queda 0/1 y bloquea la cadena de certificados del chart.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: gitlab-certmanager-webhook
+  namespace: repositories
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: webhook
+  ingress:
+    - fromEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "10250"
+              protocol: TCP
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "6080"
+              protocol: TCP
