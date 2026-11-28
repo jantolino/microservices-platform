@@ -1,7 +1,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: vault-zero-trust
+  name: vault-zero-trusty
   namespace: secrets-manager
   labels:
     part-of: microservices-platform
