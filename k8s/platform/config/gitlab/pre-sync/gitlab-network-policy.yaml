@@ -1,6 +1,6 @@
 # Mínimo de arranque del chart gitlab 9.11.2 (releaseName gitlab). Requiere Cilium.
 # DNS lo concede la CCNP dns-allowlist-clusterwide (L7); una regla L4 aquí la anularía.
-# El selector app.kubernetes.io/instance=gitlab cubre todos los subcharts del release
+# El chart usa labels legacy Helm; el selector release=gitlab cubre todos los subcharts
 # (webservice, sidekiq, gitaly, gitlab-shell y los Jobs hook shared-secrets/migrations).
 # Traefik (UI/API git), scrape de Prometheus y consumidores externos van en
 # k8s/platform/config/gitlab/; el ingreso lado servidor va en config/postgres y config/redis.
@@ -14,7 +14,7 @@ metadata:
 spec:
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/instance: gitlab
+      release: gitlab
   ingress:
     # Probes del kubelet: webservice/workhorse 8181 y 8080, gitaly 8075, gitlab-shell 2222
     - fromEntities:
@@ -34,7 +34,7 @@ spec:
     #   gitlab-shell -> webservice internal API (8181)
     - fromEndpoints:
         - matchLabels:
-            app.kubernetes.io/instance: gitlab
+            release: gitlab
       toPorts:
         - ports:
             - port: "8181"
@@ -58,7 +58,7 @@ spec:
     # Tráfico interno del chart (mismo selector)
     - toEndpoints:
         - matchLabels:
-            app.kubernetes.io/instance: gitlab
+            release: gitlab
       toPorts:
         - ports:
             - port: "8181"

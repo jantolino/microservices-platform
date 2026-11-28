@@ -10,14 +10,14 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # 1. GitLab Webservice
+    # 1. GitLab (webservice, sidekiq y el Job migrations; labels legacy del chart)
     - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: repositories
           podSelector:
             matchLabels:
-              app: gitlab-webservice-default # Etiqueta específica del pod de GitLab
+              release: gitlab
       ports:
         - port: 5432
     # 2. SonarQube

@@ -37,6 +37,7 @@ spec:
               kubernetes.io/metadata.name: repositories
           podSelector:
             matchLabels:
-              app: gitlab-webservice-default
+              release: gitlab
+              app: webservice
       ports:
         - port: 8080

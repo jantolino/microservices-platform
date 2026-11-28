@@ -6,7 +6,8 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      app: gitlab-webservice-default # Ajusta la etiqueta si tu chart usa otra
+      release: gitlab
+      app: webservice # Labels legacy del chart 9.11.2 (no app.kubernetes.io/instance)
   policyTypes:
     - Ingress
     - Egress
@@ -60,6 +61,7 @@ spec:
               kubernetes.io/metadata.name: data-services
           podSelector:
             matchLabels:
-              app.kubernetes.io/name: redis
+              app: redis
+              redis_setup_type: standalone
       ports:
         - port: 6379

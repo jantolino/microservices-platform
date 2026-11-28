@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: gitlab-pre-sync
+  name: config-gitlab-pre-sync
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform

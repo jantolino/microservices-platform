@@ -70,7 +70,8 @@ spec:
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: repositories
-            app: gitlab-webservice-default
+            release: gitlab
+            app: webservice
       toPorts:
         - ports:
             - port: "8080"
