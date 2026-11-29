@@ -95,7 +95,6 @@ spec:
               CREATE SCHEMA IF NOT EXISTS nexus AUTHORIZATION nexus;
               GRANT ALL PRIVILEGES ON SCHEMA nexus TO nexus;
               CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA nexus;
-              ALTER EXTENSION pg_trgm OWNER TO nexus;
               SQL
 
               echo "Roles y BBDD de aplicaciones verificados."
