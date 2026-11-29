@@ -109,10 +109,14 @@ spec:
               - matchName: updates.jenkins.io
               - matchName: plugins.jenkins.io
               - matchName: mirrors.jenkins.io
+              - matchName: mirrors.updates.jenkins.io
+              - matchName: get.jenkins.io
     - toFQDNs:
         - matchName: updates.jenkins.io
         - matchName: plugins.jenkins.io
         - matchName: mirrors.jenkins.io
+        - matchName: mirrors.updates.jenkins.io
+        - matchName: get.jenkins.io
       toPorts:
         - ports:
             - port: "443"
