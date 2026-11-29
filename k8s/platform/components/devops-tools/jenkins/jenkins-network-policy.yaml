@@ -67,7 +67,8 @@ spec:
     - to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: sonarqube
+              app: sonarqube
+              release: sonarqube
       ports:
         - port: 9000
 ---

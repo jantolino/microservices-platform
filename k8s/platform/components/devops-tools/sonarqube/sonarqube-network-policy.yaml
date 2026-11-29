@@ -10,7 +10,8 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: sonarqube
+      app: sonarqube
+      release: sonarqube
   policyTypes:
     - Ingress
     - Egress
@@ -68,7 +69,8 @@ metadata:
 spec:
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/name: sonarqube
+      app: sonarqube
+      release: sonarqube
   egress:
     - toEndpoints:
         - matchLabels:
