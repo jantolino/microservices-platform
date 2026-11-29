@@ -102,7 +102,7 @@ gitlab:
         memory: 512Mi
       limits:
         cpu: 500m
-        memory: 1Gi
+        memory: 3Gi
 
   sidekiq:
     logLevel: debug
@@ -115,7 +115,7 @@ gitlab:
         memory: 512Mi
       limits:
         cpu: 500m
-        memory: 1Gi
+        memory: 2Gi
 
   gitaly:
     resources:
