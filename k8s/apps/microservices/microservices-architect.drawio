@@ -49,7 +49,7 @@
                 <mxCell id="13" value="CI/CD (Jenkins / GitHub Actions)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e6d6ff;fontColor=#000000;strokeColor=#000000;" parent="1" vertex="1">
                     <mxGeometry x="60" y="420" width="200" height="60" as="geometry"/>
                 </mxCell>
-                <mxCell id="14" value="Maven Nexus / Artifactory" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe5b4;fontColor=#000000;strokeColor=#000000;" parent="1" vertex="1">
+                <mxCell id="14" value="Maven Nexus" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe5b4;fontColor=#000000;strokeColor=#000000;" parent="1" vertex="1">
                     <mxGeometry x="310" y="520" width="150" height="60" as="geometry"/>
                 </mxCell>
                 <mxCell id="15" value="Docker Registry" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe5b4;fontColor=#000000;strokeColor=#000000;" parent="1" vertex="1">

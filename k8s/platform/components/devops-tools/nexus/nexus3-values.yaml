@@ -1,0 +1,70 @@
+# Nexus Repository CE 3.97.0 — chart stevehipwell/nexus3 5.27.0.
+# Metadatos en PostgreSQL compartido (postgres-rw.data-services:5432/nexus, schema nexus);
+# blobs en el PVC del StatefulSet.
+commonLabels:
+  part-of: microservices-platform
+
+image:
+  repository: docker.io/sonatype/nexus3
+  tag: ""                       # vacío => <appVersion>-ubi (3.97.0-ubi)
+  pullPolicy: IfNotPresent
+
+# Datastore PostgreSQL por variables de entorno (método oficial Sonatype).
+# NO declarar NEXUS_SECURITY_* aquí: el chart ya inyecta RANDOMPASSWORD=false +
+# INITIAL_PASSWORD desde rootPassword.secret (env duplicada => pod rechazado).
+env:
+  - name: NEXUS_DATASTORE_NEXUS_JDBCURL
+    value: "jdbc:postgresql://postgres-rw.data-services.svc.cluster.local:5432/nexus?currentSchema=nexus&loginTimeout=5&connectionTimeout=5&socketTimeout=30&tcpKeepAlive=true"
+  - name: NEXUS_DATASTORE_NEXUS_USERNAME
+    valueFrom:
+      secretKeyRef: { name: nexus-database, key: db-username }
+  - name: NEXUS_DATASTORE_NEXUS_PASSWORD
+    valueFrom:
+      secretKeyRef: { name: nexus-database, key: db-password }
+
+# Rotación de admin: Job nexus3-config-<rev> (REST API del Service, no kubectl exec).
+rootPassword:
+  secret: nexus-admin-credentials
+  key: admin-password
+config:
+  enabled: true
+  job:
+    resources:
+      requests: { cpu: 25m, memory: 64Mi }
+      limits:   { cpu: 200m, memory: 256Mi }
+
+# OBLIGATORIO por LimitRange: sidecars tail-*-log (x3) e inits llevan resources
+# explícitos o el pod pediría ~3750m/8.5Gi de limits y rompería el ResourceQuota.
+chownDataDir: false
+initResources:
+  requests: { cpu: 25m, memory: 64Mi }
+  limits:   { cpu: 200m, memory: 256Mi }
+tailLogs:
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits:   { cpu: 50m, memory: 64Mi }
+
+persistence:
+  enabled: true
+  storageClass: ""              # default => local-default (NUNCA NFS)
+  size: 10Gi                    # blob store; los metadatos van a postgres compartido
+  retainDeleted: true
+  retainScaled: true
+
+resources:
+  requests: { cpu: 300m, memory: 1.25Gi }
+  limits:   { cpu: 750m, memory: 2.5Gi }
+
+install4jAddVmParams: -Xms1024m -Xmx1536m -XX:MaxDirectMemorySize=1024m
+
+service:
+  type: ClusterIP
+  port: 8081
+
+ingress:
+  enabled: false                # IngressRoute de Traefik en config/nexus/
+
+# El ServiceMonitor vive en config/nexus/ (capa config); verificar que CE expone
+# el endpoint antes de reactivar (ver Fase 8 y README).
+metrics:
+  enabled: false

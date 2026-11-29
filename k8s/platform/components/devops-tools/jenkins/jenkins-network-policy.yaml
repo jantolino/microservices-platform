@@ -71,6 +71,15 @@ spec:
               release: sonarqube
       ports:
         - port: 9000
+    # 3. Nexus (pull/publish de artefactos Maven/npm/PyPI)
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: nexus3
+              app.kubernetes.io/instance: nexus3
+              app.kubernetes.io/component: repository
+      ports:
+        - port: 8081
 ---
 # Egress que una NP nativa no puede expresar: entidad kube-apiserver (el
 # plugin kubernetes crea los agent pods vía API) y FQDNs de plugins.

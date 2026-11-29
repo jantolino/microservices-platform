@@ -30,10 +30,10 @@ Rutas KV v2 (`secret/data/platform/...`):
 
 | Ruta | Propiedades | Consumidores |
 |------|-------------|--------------|
-| `secret/data/platform/databases/postgres` | `password` | GitLab, Artifactory, SonarQube, pgAdmin |
+| `secret/data/platform/databases/postgres` | `password` | GitLab, Nexus, SonarQube, pgAdmin |
 | `secret/data/platform/databases/redis` | `password` | Redis standalone, GitLab |
-| `secret/data/platform/databases/artifactory` | `password` | Artifactory |
-| `secret/data/platform/tools/artifactory` | `masterKey`, `joinKey` | Artifactory |
+| `secret/data/platform/databases/nexus` | `password` | Nexus |
+| `secret/data/platform/tools/nexus` | `adminPassword` | Nexus |
 | `secret/data/platform/tools/rabbitmq` | `default_user`, `default_pass` | (reservado; hoy el operador genera credenciales) |
 | `secret/data/platform/tools/grafana` | `adminPassword` | Grafana |
 
@@ -46,10 +46,8 @@ Cada `ExternalSecret` (en `k8s/platform/config/<componente>/`) lee de Vault medi
 | `gitlab-redis-auth` | repositories | `gitlab-redis-auth` | `password` |
 | `redis-auth` | data-services | `redis-auth` | `password` |
 | `gitlab-postgres-password` | repositories | `gitlab-postgres-password` | `password` |
-| `artifactory-database` | devops-tools | `artifactory-database` | `db-password` |
-| `artifactory-masterkey` | devops-tools | `artifactory-masterkey` | `master-key` |
-| `artifactory-joinkey` | devops-tools | `artifactory-joinkey` | `join-key` |
-| `artifactory-admin-credentials` | devops-tools | `artifactory-admin-credentials` | `admin-password` |
+| `nexus-database` | devops-tools | `nexus-database` | `db-username`, `db-password` |
+| `nexus-admin-credentials` | devops-tools | `nexus-admin-credentials` | `admin-password` |
 | `pgadmin-secrets` | data-services | `pgadmin-secrets` | `PGADMIN_DEFAULT_PASSWORD` |
 
 ## 4. Consumo: values.yaml
@@ -57,13 +55,14 @@ Cada `ExternalSecret` (en `k8s/platform/config/<componente>/`) lee de Vault medi
 Los values de los charts **nunca** contienen contraseñas; referencian Secrets:
 
 ```yaml
-# Ejemplo: Artifactory (database.secrets)
-database:
-  user: artifactory
-  secrets:
-    password:
-      name: artifactory-database
-      key: db-password
+# Ejemplo: Nexus (env + secretKeyRef)
+env:
+  - name: NEXUS_DATASTORE_NEXUS_USERNAME
+    valueFrom:
+      secretKeyRef: { name: nexus-database, key: db-username }
+  - name: NEXUS_DATASTORE_NEXUS_PASSWORD
+    valueFrom:
+      secretKeyRef: { name: nexus-database, key: db-password }
 
 # Ejemplo: Jaeger v2 (env var + ${env:} en config)
 jaeger:
@@ -90,5 +89,5 @@ jaeger:
 kubectl get externalsecrets -A
 
 # Secret sincronizado
-kubectl get secret artifactory-database -n devops-tools -o jsonpath='{.data.db-password}' | base64 -d
+kubectl get secret nexus-database -n devops-tools -o jsonpath='{.data.db-password}' | base64 -d
 ```

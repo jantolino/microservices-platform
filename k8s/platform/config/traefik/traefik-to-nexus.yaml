@@ -1,8 +1,8 @@
-# Salida de Traefik hacia Artifactory (IngressRoute artifactory-ui-route).
+# Salida de Traefik hacia Nexus (IngressRoute nexus-ui-route).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: traefik-to-artifactory
+  name: traefik-to-nexus
   namespace: networking
   labels:
     part-of: microservices-platform
@@ -14,8 +14,10 @@ spec:
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: devops-tools
-            app.kubernetes.io/name: artifactory
+            app.kubernetes.io/name: nexus3
+            app.kubernetes.io/instance: nexus3
+            app.kubernetes.io/component: repository
       toPorts:
         - ports:
-            - port: "8082"
+            - port: "8081"
               protocol: TCP

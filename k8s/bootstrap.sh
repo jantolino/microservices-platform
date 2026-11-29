@@ -271,8 +271,8 @@ seed secret/platform/tools/grafana         admin-user=admin admin-password="$(ra
 seed secret/platform/tools/jenkins         jenkins-admin-user=admin jenkins-admin-password="$(rand)"
 seed secret/platform/databases/sonarqube   password="$(rand)"
 seed secret/platform/tools/sonarqube       monitoringPasscode="$(rand)"
-seed secret/platform/databases/artifactory password="$(rand)"
-seed secret/platform/tools/artifactory     masterKey="$(rand)" joinKey="$(rand)" adminPassword="$(rand)"
+seed secret/platform/databases/nexus       password="$(rand)"
+seed secret/platform/tools/nexus           adminPassword="$(rand)"
 EOF
     log_success "Credenciales de componentes sembradas en Vault."
 }

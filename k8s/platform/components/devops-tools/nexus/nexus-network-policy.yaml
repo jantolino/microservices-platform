@@ -1,0 +1,138 @@
+# Mínimo de arranque de Nexus: NP nativa (ingress/egress L3-L4) + CNP del pod
+# (DNS L7 + upstreams de proxy repos + driver JDBC) + CNP del Job de config
+# (REST API del Service, NO kube-apiserver).
+# Selectores VERIFICADOS del chart 5.27.0 (selectorLabels del StatefulSet/Job).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nexus-zero-trust
+  namespace: devops-tools
+  labels:
+    part-of: microservices-platform
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: nexus3
+      app.kubernetes.io/instance: nexus3
+      app.kubernetes.io/component: repository
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Traefik: UI + REST API (IngressRoute nexus-ui-route, config/nexus/)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: networking
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - port: 8081
+    # Jenkins: pull/publish de artefactos
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: jenkins
+      ports:
+        - port: 8081
+    # Job de config del chart (rotación de admin via REST API del Service)
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: nexus3
+              app.kubernetes.io/instance: nexus3
+              app.kubernetes.io/component: config-job
+      ports:
+        - port: 8081
+  egress:
+    # PostgreSQL compartido (data-services)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: data-services
+          podSelector:
+            matchLabels:
+              cnpg.io/cluster: postgres
+      ports:
+        - port: 5432
+---
+# CNP del pod Nexus: DNS L7 + allowlist de upstreams (proxy repos Maven/npm/PyPI
+# y descarga del driver JDBC org.postgresql:postgresql desde Maven Central).
+# El bloque DNS repite **.cluster.local para no anular el filtro L7 de la
+# CCNP dns-allowlist-clusterwide.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nexus-egress-fqdn
+  namespace: devops-tools
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: nexus3
+      app.kubernetes.io/instance: nexus3
+      app.kubernetes.io/component: repository
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "**.cluster.local"
+              - matchName: repo1.maven.org
+              - matchName: search.maven.org
+              - matchName: registry.npmjs.org
+              - matchName: pypi.org
+              - matchName: files.pythonhosted.org
+    - toFQDNs:
+        - matchName: repo1.maven.org
+        - matchName: search.maven.org
+        - matchName: registry.npmjs.org
+        - matchName: pypi.org
+        - matchName: files.pythonhosted.org
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+---
+# CNP del Job de config del chart: llama a la REST API del Service Nexus
+# (NEXUS_HOST=http://nexus3.devops-tools.svc.cluster.local:8081).
+# NO usa kube-apiserver.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nexus-config-job-egress
+  namespace: devops-tools
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: nexus3
+      app.kubernetes.io/instance: nexus3
+      app.kubernetes.io/component: config-job
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: nexus3
+            app.kubernetes.io/instance: nexus3
+            app.kubernetes.io/component: repository
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP

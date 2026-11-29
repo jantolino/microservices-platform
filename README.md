@@ -71,7 +71,7 @@ graph TB
             GitLab[GitLab]
             Jenkins[Jenkins]
             ArgoCD[ArgoCD]
-            Artifactory[Artifactory OSS]
+            Nexus[Nexus CE]
             SonarQube[SonarQube]
         end
 
@@ -83,7 +83,7 @@ graph TB
         Traefik -->|HTTP| GitLab
         Traefik -->|HTTP| Jenkins
         Traefik -->|HTTP| ArgoCD
-        Traefik -->|HTTP| Artifactory
+        Traefik -->|HTTP| Nexus
         Traefik -->|HTTP| SonarQube
 
         %% Logs
@@ -104,7 +104,7 @@ graph TB
         Prometheus -->|scrape| GitLab
         Prometheus -->|scrape| Jenkins
         Prometheus -->|scrape| ArgoCD
-        Prometheus -->|scrape| Artifactory
+        Prometheus -->|scrape| Nexus
         Prometheus -->|scrape| SonarQube
         Prometheus -->|scrape| PostgreSQL
 
@@ -120,7 +120,7 @@ graph TB
         %% CI/CD y repositorios
         GitLab -->|webhook| Jenkins
         GitLab -->|repos| ArgoCD
-        Jenkins -->|artefactos| Artifactory
+        Jenkins -->|artefactos| Nexus
         Jenkins -->|scan| SonarQube
         ArgoCD -->|sync| GitLab
 
@@ -159,7 +159,7 @@ graph TB
     class Prometheus,Grafana,Elasticsearch,Kibana,Filebeat,Jaeger monitoring;
     class Vault,Trivy,CertManager security;
     class PostgreSQL,RabbitMQ,Redis event;
-    class GitLab,Jenkins,ArgoCD,Artifactory,SonarQube devops;
+    class GitLab,Jenkins,ArgoCD,Nexus,SonarQube devops;
 ```
 
 ## ⚙️ Componentes clave
@@ -170,7 +170,7 @@ graph TB
 | GitLab                                | Repositorio de código, gestión de proyectos y registro de contenedores.                                            |
 | Jenkins                               | servidor de automatización de código abierto, diseñado para implementar la integración y entrega continuas (CI/CD) |
 | ArgoCD                                | Despliegue GitOps (sincronización automática desde Git).                                                           |
-| JFrog Artifactory OSS                 | Repositorio universal de artefactos (Docker, Helm, Maven, npm).                                                    |
+| Nexus Repository CE                   | Repositorio de artefactos de lenguaje (Maven, npm, PyPI) y proxies. Contenedores → GitLab Registry.                  |
 | SonarQube                             | Análisis estático de código (calidad y seguridad).                                                                 |
 | Prometheus + Grafana                  | Recolección de métricas y dashboards de monitorización.                                                            |
 | ELK (Elasticsearch, Kibana, Filebeat) | Logging centralizado y visualización.                                                                              |
@@ -189,7 +189,7 @@ Interfaces de los principales servicios desplegados en el clúster.
 | Servicio                  | Captura                                                                                            |
 |---------------------------|----------------------------------------------------------------------------------------------------|
 | **ArgoCD**                | [Login](screenshots/argocd-login.png) – [Applications](screenshots/argocd-dashboard.png)           |
-| **JFrog Artifactory OSS** | [Login](screenshots/artifactory-login.png) – [Packages](screenshots/artifactory-dashboard.png)     |
+| **Nexus CE**              | (capturas pendientes)                                                                            |
 | **GitLab**                | [Login](screenshots/gitlab-login.png) – [Home](screenshots/gitlab-dashboard.png)                   |
 | **Jenkins**               | [Login](screenshots/jenkins-login.png) – [Dashboard](screenshots/jenkins-dashboard.png)            |
 | **pgAdmin**               | [Login](screenshots/pgadmin-login.png) – [Dashboard](screenshots/pgadmin-dashboard.png)            |

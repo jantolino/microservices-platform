@@ -80,7 +80,7 @@ Como Arquitecto de Plataforma DevOps Senior, tu responsabilidad es:
 | `08-postgres` | 8 | Componente |
 | `09-rabbitmq` | 9 | Componente |
 | `10-gitlab` | 10 | Componente |
-| `11-artifactory` | 11 | Componente |
+| `11-nexus` | 11 | Componente |
 | `12-jenkins` | 12 | Componente |
 | `13-sonarqube` | 13 | Componente |
 | `14-elk` | 14 | Componente |
@@ -112,9 +112,9 @@ Como Arquitecto de Plataforma DevOps Senior, tu responsabilidad es:
 - [x] **1.2c** 🖥️ Proteger CoreDNS: ingress en `kube-system` solo UDP/TCP 53 desde namespaces `part-of: microservices-platform`. → **resuelto por F15** en ROADMAP-fixes.md.
 - [x] **1.2d** 🖥️ Eliminar todo `ipBlock 0.0.0.0/0`: vault y VCO convertidos a `CiliumNetworkPolicy` — API server → `toEntities: [kube-apiserver]` (443/6443/8443, incluido el API server de Minikube); probes/webhooks → `fromEntities: [host, kube-apiserver]` (VCO 8081/9443).
 - [ ] **1.2e** ⏸️ **Pendiente — se decide con la plataforma activa** (apertura incremental). Mientras tanto no se concede ninguna salida adicional. Dudas abiertas:
-  - [ ] **Artifactory:** ¿upstreams externos (Maven, npm, …) para descargar librerías? Si sí, `toFQDNs` por repo; si no, solo repo interno. `artifactory-network-policy.yaml` ya no usa `0.0.0.0/0` (corregido en 3.6): sin salida externa hasta decidirlo.
+  - [x] **Nexus:** upstreams externos para proxy repos — resuelto: `toFQDNs` allowlist en `nexus-network-policy.yaml` (repo1.maven.org, search.maven.org, registry.npmjs.org, pypi.org, files.pythonhosted.org). Sin `0.0.0.0/0`.
   - [ ] **Trivy:** ¿salida a `ghcr.io`/`mirror.gcr.io` para la DB de vulnerabilidades, o DB precargada/offline? `trivy-network-policy.yaml` ya no usa `0.0.0.0/0` (corregido en 3.11): sin salida hasta decidirlo.
-  - [ ] **Imágenes de contenedor:** las descarga el nodo (fuera del alcance de NetworkPolicy). ¿Artifactory como mirror de registros + restricción de egress del nodo?
+  - [ ] **Imágenes de contenedor:** las descarga el nodo (fuera del alcance de NetworkPolicy). Registro de contenedores → GitLab Registry (Nexus CE sin conector Docker).
 - [~] **1.2f** 🖥️ Implementada en `bootstrap/02-argocd/argocd-network-policy.yaml` con **hosts exactos** (sin `*.github.io`, que abriría cualquier GitHub Pages). Pendiente ☸️ validación con Hubble. Allowlist FQDN de salida para `argocd-repo-server` (TCP 443, `CiliumNetworkPolicy` `toFQDNs`): `github.com`, `<x>.github.io` (traefik, kubernetes-sigs, sonarsource, aquasecurity, redhat-cop, jaegertracing, prometheus-community), `charts.jetstack.io`, `charts.jfrog.io`, `charts.gitlab.io`, `charts.jenkins.io`, `charts.bitnami.com`, `helm.runix.net`, `charts.external-secrets.io`, `helm.elastic.co`, `helm.releases.hashicorp.com`. ☸️ Validar con Hubble (`hubble observe --verdict DROPPED`) los hosts de redirección/descarga (p. ej. `objects.githubusercontent.com`, CDNs de los repos) y añadir solo los necesarios. Mantener la lista sincronizada con los `helmCharts.repo` de `components/`.
 - [x] **1.3** 🖥️ `CiliumNetworkPolicy` en `bootstrap/01-redis/redis-network-policy.yaml` y `bootstrap/02-argocd/argocd-network-policy.yaml`, aplicadas por `bootstrap.sh` antes de instalar Redis/ArgoCD (ahora valida que exista Cilium). Selector de Redis corregido a las labels estables del operador (`app: redis`, `redis_setup_type: standalone`). Eliminada `allow-argocd-to-redis` de Foundation (abría 6379 a todo el namespace `argocd`). ☸️ Validar labels reales (`kubectl get pods --show-labels`) y flujos con Hubble. Alcance: intra-namespace `argocd` (server↔repo-server↔application-controller), controller/server → `kube-apiserver` (`toEntities`), ArgoCD → Redis (`data-services`, 6379), repo-server → allowlist 1.2f. Ninguna otra salida.
 - [ ] **1.3b** 🖥️ Red mínima de arranque del **núcleo** (waves 0–5) como `CiliumNetworkPolicy` en `components/<x>/`: **cert-manager** (sin ninguna política hoy: controller/cainjector → API server, webhook ← API server), **external-secrets** (hoy sin API server ni webhook; `cert-controller`/`webhook` sin cubrir), **vault** y **VCO** (absorbe 1.2d). Sin esto, con `default-deny-all` activo la wave 0 no completa.
@@ -135,8 +135,8 @@ Como Arquitecto de Plataforma DevOps Senior, tu responsabilidad es:
   | Jenkins | `secret/data/platform/tools/jenkins` | `jenkins-admin-user`, `jenkins-admin-password` | Ya gestionado via ESO (`jenkins-es.yaml`) — falta seed |
   | SonarQube DB | `secret/data/platform/databases/sonarqube` | `password` | Ya gestionado via ESO (`sonarqube-es.yaml`) — falta seed |
   | SonarQube monitor | `secret/data/platform/tools/sonarqube` | `monitoringPasscode` | Ya gestionado via ESO (`sonarqube-es.yaml`) — falta seed |
-  | Artifactory DB | `secret/data/platform/databases/artifactory` | `password` | Ya gestionado via ESO (`artifactory-es.yaml`) — falta seed |
-  | Artifactory keys | `secret/data/platform/tools/artifactory` | `joinKey`, `masterKey`, `adminPassword` | Ya gestionado via ESO (`artifactory-es.yaml`) — falta seed |
+  | Nexus DB | `secret/data/platform/databases/nexus` | `password` | Gestionado via ESO (`nexus-es.yaml` + `app-roles-es.yaml`) |
+  | Nexus admin | `secret/data/platform/tools/nexus` | `adminPassword` | Gestionado via ESO (`nexus-es.yaml`); rotación por config-job del chart |
   | ~~RabbitMQ~~ | — | — | **NO sembrar**: el operador genera `rabbitmq-default-user` (`rabbitmq-cluster.yaml` lín. 21-23) |
   | Jaeger ES | Referenciar secret `elasticsearch-master-elastic-password` | `elastic-password` | Resuelto via `secretKeyRef` (sin seed en Vault) |
   | ~~Redis~~ | — | — | **NO sembrar**: PushSecret ya la publica (`config/redis/redis-push-secret.yaml`) |
@@ -165,7 +165,7 @@ Como Arquitecto de Plataforma DevOps Senior, tu responsabilidad es:
 - [x] **1.25** 🆕 🖥️ **Mover `vault-ingress-route.yaml` a `config/vault/`** (E15): está en `components/secrets-manager/vault/` pero NO está en el kustomization. Por la regla de ubicación debe estar en `config/vault/`. También cambiar dominio `vault.desarrollo` → `vault.dev.lab` (línea 12). Agregar al kustomization de `config/vault/`.
 - [x] **1.26** 🆕 🖥️ **Corregir IngressRoute service names** (E9, E10, B2, B3) — resueltos:
   - pgAdmin: `config/postgres/pgadmin-ingress-route.yaml` línea 15 `name: pgadmin-pgadmin4` → añadir `fullnameOverride: pgadmin` en `pgadmin-values.yaml` y usar `name: pgadmin`
-  - Artifactory: `config/artifactory/artifactory-ingress-route.yaml` línea 15 `name: artifactory` → añadir `fullnameOverride: artifactory` en `artifactory-oss-values.yaml`
+  - Nexus: `config/nexus/nexus-ingress-route.yaml` `name: nexus3` (Service = releaseName del chart stevehipwell/nexus3) — verificado
   - Kibana: `config/elk/kibana-ingress-route.yaml` línea 14 `name: kibana-kibana` → cambiar a `name: kibana`
   - SonarQube: `config/sonarqube/sonarqube-ingress-route.yaml` línea 14 `name: sonarqube-sonarqube` → cambiar a `name: sonarqube`
 - [x] **1.27** 🆕 🖥️ **Corregir `redis-from-gitlab.yaml` labels** (E11): `config/redis/redis-from-gitlab.yaml` líneas 14-17 usan `app: webservice` y `app: sidekiq`. El chart de GitLab v9.11.2 usa `app: gitlab-webservice-default` y `app: gitlab-sidekiq-all`.
@@ -220,7 +220,7 @@ Como Arquitecto de Plataforma DevOps Senior, tu responsabilidad es:
   - [x] 🖥️ `components/` solo con kustomization y values (`releaseName: prometheus`); 3 IngressRoutes y política de scrape preexistente en `config/prometheus-stack/` (hosts `*.dev.lab`); README → `docs/components/prometheus-stack.md`.
   - [ ] ☸️ Validar nombres de servicio de las IngressRoutes con el release `prometheus`.
   - [x] Wrapper `config-prometheus-stack`.
-- [x] **3.3 postgres + pgadmin** — primer consumidor real de ESO; crear BBDD/usuarios para gitlab, sonarqube y artifactory (init script o Job). → **resuelto por F11** en ROADMAP-fixes.md (app-roles-es + Job idempotente).
+- [x] **3.3 postgres + pgadmin** — primer consumidor real de ESO; crear BBDD/usuarios para gitlab, sonarqube y nexus (init script o Job). → **resuelto por F11** en ROADMAP-fixes.md (app-roles-es + Job idempotente).
   - [x] 🖥️ `postgres-network-policy.yaml` y `pgadmin-ingress-route.yaml` (host `pgadmin.dev.lab`) movidos a `config/postgres/` y referenciados; README → `docs/components/postgres.md`.
   - [ ] La política usa NetworkPolicy estándar con selectores sin validar (`# Ajusta según tu chart`) y sin regla para Prometheus ni egress; revisar al validar.
   - [x] **IngressRoute service name mismatch** (E9): `pgadmin-ingress-route.yaml` línea 15 usa `name: pgadmin-pgadmin4` pero el chart crea `pgadmin4-v1-62-0`. Fix: `fullnameOverride: pgadmin` en values (ver 1.26).
@@ -341,7 +341,7 @@ docs/
 | Waves | Un componente bloqueado en `Progressing` detiene las waves siguientes; su config posterior nunca llegará |
 | Jenkins | Init container `cp: overwrite`: usar `cp -n` |
 | GitLab | Conflicto de ownership de CRDs de cert-manager: desactivar cert-manager embebido |
-| Artifactory | `Join key missing`: proveer join key / master key por Secret |
+| Nexus | `No suitable driver` (JDBC PostgreSQL): inyectar postgresql-*.jar con extraInitContainers+extraVolumes si el pod no lo trae |
 | SonarQube | Requiere `monitoringPasscode` |
 | Traefik | En reglas gRPC usar `Header` (singular), no `Headers` |
 | Auditoría | Filebeat usa HTTP correctamente porque ES tiene `http.ssl.enabled: false`. Kibana y Jaeger son los que usan HTTPS incorrectamente. No invertir el fix |

@@ -1,6 +1,6 @@
-# Credenciales de los roles de aplicación de Postgres (gitlab/sonarqube/artifactory).
+# Credenciales de los roles de aplicación de Postgres (gitlab/sonarqube/nexus).
 # Viven en data-services porque los roles de CNPG solo pueden leer secrets de SU namespace;
-# los consumidores (sonarqube-jdbc, artifactory-database) viven en devops-tools.
+# los consumidores (sonarqube-jdbc, nexus-database) viven en devops-tools.
 # gitlab usa la MISMA contraseña que el superusuario (réplica distribuida, ROADMAP 1.6).
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -47,7 +47,7 @@ spec:
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  name: artifactory-db-credentials
+  name: nexus-db-credentials
   namespace: data-services
   labels:
     part-of: microservices-platform
@@ -57,10 +57,10 @@ spec:
     name: vault-backend
     kind: ClusterSecretStore
   target:
-    name: artifactory-db-credentials
+    name: nexus-db-credentials
     creationPolicy: Owner
   data:
     - secretKey: password
       remoteRef:
-        key: secret/data/platform/databases/artifactory
+        key: secret/data/platform/databases/nexus
         property: password

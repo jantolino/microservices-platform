@@ -12,7 +12,7 @@ Cross-reference: el service name debe ser = releaseName o fullnameOverride
 Mismatches conocidos (auditoría):
 
 pgadmin-ingress-route.yaml línea 15: pgadmin-pgadmin4 (real: pgadmin4-v1-62-0) → fix: fullnameOverride: pgadmin
-artifactory-ingress-route.yaml línea 15: artifactory (real: artifactory-oss) → fix: fullnameOverride: artifactory
+nexus-ingress-route.yaml: nexus3 (Service real: nexus3 = releaseName del chart stevehipwell/nexus3) — verificado
 kibana-ingress-route.yaml línea 14: kibana-kibana (real: kibana) → fix: cambiar a kibana
 sonarqube-ingress-route.yaml línea 14: sonarqube-sonarqube (real: sonarqube) → fix: cambiar a sonarqube
 También valida dominios: *.desarrollo es PROHIBIDO, usar *.dev.lab.

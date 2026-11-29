@@ -164,7 +164,6 @@ spec:
               - matchName: jaegertracing.github.io
               - matchName: prometheus-community.github.io
               - matchName: charts.jetstack.io
-              - matchName: charts.jfrog.io
               - matchName: charts.gitlab.io
               - matchName: gitlab-charts.s3.amazonaws.com
               - matchName: charts.jenkins.io
@@ -177,6 +176,7 @@ spec:
               - matchName: helm.elastic.co
               - matchName: helm.releases.hashicorp.com
               - matchName: ot-container-kit.github.io
+              - matchName: stevehipwell.github.io
     # Allowlist externa (1.2f): GitHub + repos Helm de k8s/platform/components/*/kustomization.yaml
     - toFQDNs:
         - matchName: github.com
@@ -190,7 +190,6 @@ spec:
         - matchName: jaegertracing.github.io
         - matchName: prometheus-community.github.io
         - matchName: charts.jetstack.io
-        - matchName: charts.jfrog.io
         - matchName: charts.gitlab.io
         - matchName: gitlab-charts.s3.amazonaws.com
         - matchName: charts.jenkins.io
@@ -203,6 +202,7 @@ spec:
         - matchName: helm.elastic.co
         - matchName: helm.releases.hashicorp.com
         - matchName: ot-container-kit.github.io
+        - matchName: stevehipwell.github.io
       toPorts:
         - ports:
             - port: "443"

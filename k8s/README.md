@@ -53,7 +53,7 @@ Este proyecto despliega una plataforma completa que soporta el desarrollo y desp
 - **Observabilidad**: Prometheus, Grafana, Alertmanager, Elasticsearch, Kibana, Filebeat, Jaeger.
 - **Seguridad**: Vault, Trivy Operator, Cert‑Manager.
 - **Servicio de manejo de eventos**: Redis (standalone), RabbitMQ
-- **DevOps**: GitLab, Jenkins, JFrog Artifactory OSS, ArgoCD, SonarQube.
+- **DevOps**: GitLab, Jenkins, Nexus CE, ArgoCD, SonarQube.
 
 Todos los componentes están etiquetados con `part-of: microservices-platform` para facilitar su identificación.
 
@@ -78,14 +78,14 @@ graph TD
         RabbitMQ
     end
     subgraph DevOps
-        GitLab --> Artifactory
+        GitLab --> Nexus
         Jenkins --> SonarQube
         ArgoCD
     end
     Traefik --> GitLab
     Traefik --> Jenkins
     Traefik --> ArgoCD
-    Traefik --> Artifactory
+    Traefik --> Nexus
     Traefik --> SonarQube
     Traefik --> Grafana
     Traefik --> Kibana
@@ -139,7 +139,7 @@ k8s/
 ├── devops-tools/                    # Herramientas para DevOps
 │   ├── gitlab/                      # GitLab CE (minimalista)
 │   ├── jenkins/                     # Jenkins con init corregido
-│   ├── artifactory/                 # JFrog Artifactory OSS
+│   ├── nexus/                       # Nexus Repository CE
 │   ├── argocd/                      # ArgoCD
 │   └── sonarqube/                   # SonarQube Community Build
 └── dashboard/                       # Kubernetes Dashboard (addon de Minikube)
@@ -169,7 +169,7 @@ El orden respeta las dependencias entre componentes (base de datos, Redis, Ingre
 
 ### 4.4 Fase 4: Servicios de datos
 
-> **Importante:** El PostgreSQL externo debe estar operativo antes de instalar GitLab, Artifactory y SonarQube.
+> **Importante:** El PostgreSQL externo debe estar operativo antes de instalar GitLab, Nexus y SonarQube.
 
 - **PostgreSQL externo** – Consultar `devops-tools/ddbb/README.md`.
 - **Redis (standalone)** – Consultar `../docs/components/redis.md`.
@@ -184,7 +184,7 @@ El orden respeta las dependencias entre componentes (base de datos, Redis, Ingre
 
 - **GitLab** – Consultar `devops-tools/gitlab/README.md`.
 - **Jenkins** – Consultar `devops-tools/jenkins/README.md`.
-- **JFrog Artifactory OSS** – Consultar `devops-tools/artifactory/README.md`.
+- **Nexus CE** – Consultar `devops-tools/nexus/README.md`.
 - **ArgoCD** – Consultar `devops-tools/argocd/README.md`.
 - **SonarQube** – Consultar `devops-tools/sonarqube/README.md`.
 
@@ -206,10 +206,10 @@ El orden respeta las dependencias entre componentes (base de datos, Redis, Ingre
 | Trivy Operator        | security         | Helm chart trivy-operator-0.32.1                | Escaneo de vulnerabilidades, excluye kube-system, severidad HIGH/CRITICAL                                     | 
 | Redis                 | data-services    | Charts ot-helm redis-operator-0.27.0 + redis-0.16.9 (ArgoCD, wave 06) | Standalone con auth desde Vault (`redis-auth`), PVC 3Gi, recursos 100m/256Mi                        | 
 | RabbitMQ              | event-management | Cluster Operator y Cluster                      | 1 réplica (desarrollo), imagen management, PVC 10Gi                                                           | 
-| PostgreSQL            | devops-tools     | Helm chart postgresql-18.5.15 y pgadmin4-1.62.0 | PVC 10Gi, bases de datos para (gitlabhq_production, sonarqube, artifactory)                                   | 
+| PostgreSQL            | devops-tools     | Helm chart postgresql-18.5.15 y pgadmin4-1.62.0 | PVC 10Gi, bases de datos para (gitlabhq_production, sonarqube, nexus)                                   | 
 | GitLab                | devops-tools     | Helm chart gitlab-9.10.1                        | CE, Redis externo, PostgreSQL externo, recursos reducidos (100m CPU)                                          | 
 | Jenkins               | devops-tools     | Helm chart jenkins-5.9.12                       | StatefulSet con init container corregido (cp -n), PVC 10Gi, plugins preinstalados (gitlab, docker-workflow)   | 
-| JFrog Artifactory OSS | devops-tools     | Helm chart artifactory-oss-107.133.17           | PostgreSQL externo, credenciales admin/password, recursos 500m/2Gi                                            | 
+| Nexus Repository CE   | devops-tools     | Helm chart nexus3-5.27.0 (stevehipwell)         | PostgreSQL compartido CNPG, admin rotada por config-job del chart, recursos 750m/2.5Gi                        | 
 | ArgoCD                | devops-tools     | Helm chart argo-cd-9.4.17                       | Redis embebido, sin TLS, dos reglas IngressRoute (web y gRPC con Header), recursos reducidos                  | 
 | SonarQube             | devops-tools     | Helm chart sonarqube-2026.2.1                   | Community Build, PostgreSQL externo, monitoringPasscode configurado, recursos 500m/2Gi                        | 
 | Cert‑Manager          | cert-manager     | Helm chart  cert-manager-v1.20.1                | CRDs instalados, emisor Let's Encrypt                                                                         | 
@@ -223,7 +223,7 @@ El orden respeta las dependencias entre componentes (base de datos, Redis, Ingre
 Para acceder a los servicios a través de Traefik, añade la IP de Minikube al archivo /etc/hosts:
 
 ```bash
-echo "$(minikube ip) gitlab.dev.lab jenkins.dev.lab artifactory.dev.lab argocd.dev.lab sonarqube.dev.lab traefik.dev.lab grafana.dev.lab prometheus.dev.lab kibana.dev.lab jaeger.dev.lab vault.dev.lab pgadmin.dev.lab rabbitmq.dev.lab redis-insight.dev.lab headlamp.dev.lab" | sudo tee -a /etc/hosts
+echo "$(minikube ip) gitlab.dev.lab jenkins.dev.lab nexus.dev.lab argocd.dev.lab sonarqube.dev.lab traefik.dev.lab grafana.dev.lab prometheus.dev.lab kibana.dev.lab jaeger.dev.lab vault.dev.lab pgadmin.dev.lab rabbitmq.dev.lab redis-insight.dev.lab headlamp.dev.lab" | sudo tee -a /etc/hosts
 ```
 
 ### 6.2 Tabla de servicios expuestos
@@ -232,7 +232,7 @@ echo "$(minikube ip) gitlab.dev.lab jenkins.dev.lab artifactory.dev.lab argocd.d
 |----------|-----|----------------|
 | GitLab | http://gitlab.dev.lab | Ingress (Traefik) |
 | Jenkins | http://jenkins.dev.lab | Ingress (Traefik) |
-| JFrog Artifactory | http://artifactory.dev.lab | Ingress (Traefik) |
+| Nexus | http://nexus.dev.lab | Ingress (Traefik) |
 | ArgoCD | http://argocd.dev.lab | Ingress (Traefik) |
 | SonarQube | http://sonarqube.dev.lab | Ingress (Traefik) |
 | Grafana | http://grafana.dev.lab | Ingress (Traefik) |
@@ -248,7 +248,7 @@ echo "$(minikube ip) gitlab.dev.lab jenkins.dev.lab artifactory.dev.lab argocd.d
 |----------|--------|------------------------|
 | GitLab | root | kubectl get secret gitlab-gitlab-initial-root-password -n devops-tools -o jsonpath='{.data.password}' | base64 -d |
 | Jenkins | admin | Si se fijó en values: admin123; si no: kubectl exec -n devops-tools jenkins-0 -- cat /var/jenkins_home/secrets/initialAdminPassword |
-| JFrog Artifactory | admin | password (cambiar en primer inicio) |
+| Nexus | admin | kubectl get secret nexus-admin-credentials -n devops-tools -o jsonpath='{.data.admin-password}' \| base64 -d |
 | ArgoCD | admin | kubectl get secret argocd-initial-admin-secret -n devops-tools -o jsonpath='{.data.password}' | base64 -d |
 | SonarQube | admin | admin (cambiar en primer inicio) |
 | Grafana | admin | kubectl get secret -n monitoring prometheus-grafana -o jsonpath='{.data.admin-password}' | base64 -d |
@@ -331,7 +331,7 @@ kubectl top pods --all-namespaces --sort-by=memory
 | Jenkins | Init container pregunta cp: overwrite ... | Editar el ConfigMap jenkins y reemplazar yes n | cp -i por cp -n. Luego kubectl rollout restart statefulset jenkins. |
 | GitLab | CustomResourceDefinition "challenges.acme.cert-manager.io" ... invalid ownership metadata | Instalar con --skip-crds y, si persiste, eliminar anotaciones de Helm de los CRDs de cert‑manager: kubectl annotate crd ... meta.helm.sh/release-name- |
 | Redis | Error CROSSSLOT en GitLab (cuando se usa Redis Cluster) | Migrar a Redis standalone (chart ot-helm/redis en lugar de redis-cluster). |
-| Artifactory | Pod en CrashLoopBackOff con Join key missing | En values, desactivar unifiedSecretInstallation: false y crear secreto manual jfrog-secrets con las claves. |
+| Nexus | java.sql.SQLException: No suitable driver | Falta el driver JDBC PostgreSQL: inyectarlo con extraInitContainers+extraVolumes hacia /opt/sonatype/nexus/lib/ext (ver README del componente). |
 | SonarQube | Validación falla: Please provide a monitoringPasscode | Añadir monitoringPasscode: "sonarqube-passcode-2026" (o cualquier cadena) en el values. |
 | Traefik | Regla de IngressRoute con Headers da error unsupported function | Cambiar Headers por Header (singular) en la regla para gRPC. |
 
@@ -344,7 +344,7 @@ Para eliminar todo el stack en orden inverso (respetando dependencias):
 # 1. Eliminar componentes DevOps (los que dependen de PostgreSQL, Redis)
 helm uninstall gitlab -n devops-tools
 helm uninstall jenkins -n devops-tools
-helm uninstall artifactory -n devops-tools
+helm uninstall nexus3 -n devops-tools
 helm uninstall argocd -n devops-tools
 helm uninstall sonarqube -n devops-tools
 
@@ -392,7 +392,7 @@ kubectl delete namespace event-management monitoring security devops-tools ingre
 - [Trivy Operator](https://github.com/aquasecurity/trivy-operator)
 - [GitLab Helm Chart](https://docs.gitlab.com/charts/)
 - [Jenkins Helm Chart](https://www.jenkins.io/doc/book/installing/kubernetes/)
-- [JFrog Artifactory Helm Chart](https://github.com/jfrog/charts)
+- [Nexus3 Helm Chart (stevehipwell)](https://github.com/stevehipwell/helm-charts)
 - [ArgoCD Helm Chart](https://argo-cd.readthedocs.io/en/stable/operator-manual/installation/)
 - [SonarQube Helm Chart](https://docs.sonarsource.com/sonarqube/latest/setup/install-server/kubernetes-helm/)
 
@@ -400,7 +400,7 @@ kubectl delete namespace event-management monitoring security devops-tools ingre
 
 ### 11.1 Problemas detectados en el estado actual
 
-- **Alta demanda de CPU en el nodo:** Los requests de varios componentes (GitLab, Jenkins, Artifactory) consumen mucho CPUs. Ajustar valores si el clúster tiene menos recursos.
+- **Alta demanda de CPU en el nodo:** Los requests de varios componentes (GitLab, Jenkins, Nexus) consumen mucho CPUs. Ajustar valores si el clúster tiene menos recursos.
 - **Falta de TLS:** La mayoría de servicios usan HTTP plano. En producción se debe habilitar HTTPS con cert-manager y configurar entryPoints websecure en Traefik.
 - **Secrets en texto plano:** Algunos passwords (PostgreSQL, Artifactory) están en los values.yaml. En producción usar Secrets de Kubernetes o integración con Vault.
 - **Single point of failure:** PostgreSQL, Redis y RabbitMQ se ejecutan en un solo pod. Para alta disponibilidad se necesitarían clústeres (ej. PostgreSQL con Patroni, Redis Sentinel, RabbitMQ cluster).

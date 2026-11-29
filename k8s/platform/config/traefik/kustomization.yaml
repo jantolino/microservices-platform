@@ -11,7 +11,7 @@ resources:
   - traefik-to-redis-insight.yaml
   - traefik-to-gitlab.yaml
   - traefik-to-jenkins.yaml
-  - traefik-to-artifactory.yaml
+  - traefik-to-nexus.yaml
   - traefik-to-sonarqube.yaml
   - traefik-to-grafana.yaml
   - traefik-to-prometheus.yaml

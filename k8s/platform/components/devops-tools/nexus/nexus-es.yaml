@@ -1,0 +1,47 @@
+# Credenciales de Nexus: BD en postgres compartido (rol nexus, creado por
+# postgres-app-init) y admin inicial (rotada por el Job nexus3-config-*).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: nexus-database
+  namespace: devops-tools
+  labels:
+    part-of: microservices-platform
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  target:
+    name: nexus-database
+    creationPolicy: Owner
+    template:
+      data:
+        db-username: nexus
+        db-password: "{{ .password }}"
+  data:
+    - secretKey: password
+      remoteRef:
+        key: secret/data/platform/databases/nexus
+        property: password
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: nexus-admin-credentials
+  namespace: devops-tools
+  labels:
+    part-of: microservices-platform
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  target:
+    name: nexus-admin-credentials
+    creationPolicy: Owner
+  data:
+    - secretKey: admin-password
+      remoteRef:
+        key: secret/data/platform/tools/nexus
+        property: adminPassword

@@ -46,10 +46,12 @@ spec:
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: devops-tools
-            app.kubernetes.io/name: artifactory
+            app.kubernetes.io/name: nexus3
+            app.kubernetes.io/instance: nexus3
+            app.kubernetes.io/component: repository
       toPorts:
         - ports:
-            - port: "8082"
+            - port: "8081"
               protocol: TCP
     - toEndpoints:
         - matchLabels:

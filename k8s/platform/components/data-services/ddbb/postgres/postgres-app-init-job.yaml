@@ -1,7 +1,8 @@
-# Job idempotente: crea/actualiza los roles de aplicación (gitlab, sonarqube, artifactory)
+# Job idempotente: crea/actualiza los roles de aplicación (gitlab, sonarqube, nexus)
 # y sus BBDD en el Cluster CNPG. Hook PostSync: corre tras cada sync de la app (con el Cluster
 # y los ExternalSecrets ya Healthy) y se recrea en cada sync, re-aplicando las contraseñas
 # vigentes en Vault. Una rotación en Vault requiere un sync de la app para propagarse.
+# Además aprovisiona el schema nexus y la extensión pg_trgm exigidos por Sonatype.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -45,10 +46,10 @@ spec:
                 secretKeyRef:
                   name: sonarqube-db-credentials
                   key: password
-            - name: APP_PASS_ARTIFACTORY
+            - name: APP_PASS_NEXUS
               valueFrom:
                 secretKeyRef:
-                  name: artifactory-db-credentials
+                  name: nexus-db-credentials
                   key: password
           command: ["/bin/sh", "-e", "-c"]
           args:
@@ -71,7 +72,7 @@ spec:
               ALTER ROLE :"app_name" LOGIN PASSWORD :'app_pass';
               SQL
 
-              psql -v ON_ERROR_STOP=1 --set=app_name=artifactory --set=app_pass="$APP_PASS_ARTIFACTORY" <<'SQL'
+              psql -v ON_ERROR_STOP=1 --set=app_name=nexus --set=app_pass="$APP_PASS_NEXUS" <<'SQL'
               SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'app_name', :'app_pass')
               WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'app_name') \gexec
               ALTER ROLE :"app_name" LOGIN PASSWORD :'app_pass';
@@ -84,9 +85,17 @@ spec:
               SELECT 'CREATE DATABASE sonarqube OWNER sonarqube'
               WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'sonarqube') \gexec
               ALTER DATABASE sonarqube OWNER TO sonarqube;
-              SELECT 'CREATE DATABASE artifactory OWNER artifactory'
-              WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'artifactory') \gexec
-              ALTER DATABASE artifactory OWNER TO artifactory;
+              SELECT 'CREATE DATABASE nexus OWNER nexus'
+              WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'nexus') \gexec
+              ALTER DATABASE nexus OWNER TO nexus;
+              SQL
+
+              # Requisitos Sonatype: schema nexus owned by nexus + extensión pg_trgm.
+              psql -d nexus -v ON_ERROR_STOP=1 <<'SQL'
+              CREATE SCHEMA IF NOT EXISTS nexus AUTHORIZATION nexus;
+              GRANT ALL PRIVILEGES ON SCHEMA nexus TO nexus;
+              CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA nexus;
+              ALTER EXTENSION pg_trgm OWNER TO nexus;
               SQL
 
               echo "Roles y BBDD de aplicaciones verificados."

@@ -1,5 +1,5 @@
 # Ingress de consumidores EXTERNOS del Cluster PostgreSQL: GitLab, SonarQube,
-# Artifactory y Prometheus (métricas CNPG). Vive en el componente (no en config/):
+# Nexus y Prometheus (métricas CNPG). Vive en el componente (no en config/):
 # es dependencia de arranque — sin ella los consumidores no pasan sus init
 # containers (default-deny-all dropea el SYN y cnpg-instances-bootstrap solo
 # cubre operator, réplicas y clientes internos del propio kustomization).
@@ -42,14 +42,16 @@ spec:
               app.kubernetes.io/name: sonarqube
       ports:
         - port: 5432
-    # 3. Artifactory
+    # 3. Nexus (chart stevehipwell/nexus3: name+instance+component=repository)
     - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: devops-tools
           podSelector:
             matchLabels:
-              app.kubernetes.io/name: artifactory
+              app.kubernetes.io/name: nexus3
+              app.kubernetes.io/instance: nexus3
+              app.kubernetes.io/component: repository
       ports:
         - port: 5432
     # 4. Prometheus (métricas del exporter de CNPG)

@@ -1,0 +1,25 @@
+# ServiceMonitor de métricas de Nexus.
+# NOTA (Fase 8): verificar antes de reactivar que Nexus CE expone /metrics en
+# el puerto http (8081) — si no, ajustar el path al endpoint real o documentar
+# que queda preparado-sin-target.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: nexus-metrics
+  namespace: devops-tools
+  labels:
+    release: prometheus
+    part-of: microservices-platform
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nexus3
+      app.kubernetes.io/instance: nexus3
+      app.kubernetes.io/component: repository
+  namespaceSelector:
+    matchNames:
+      - devops-tools
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s

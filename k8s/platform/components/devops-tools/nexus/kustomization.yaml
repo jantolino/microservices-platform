@@ -6,16 +6,17 @@ namespace: devops-tools
 labels:
   - pairs:
       app.kubernetes.io/part-of: microservices-platform
-      platform.dev/component: artifactory
+      platform.dev/component: nexus
     includeSelectors: false
 
 resources:
-  - artifactory-es.yaml
+  - nexus-es.yaml
+  - nexus-network-policy.yaml
 
 helmCharts:
-  - name: artifactory-oss
-    repo: https://charts.jfrog.io
-    version: 107.146.8
-    releaseName: artifactory-oss
+  - name: nexus3
+    repo: https://stevehipwell.github.io/helm-charts
+    version: 5.27.0
+    releaseName: nexus3
     namespace: devops-tools
-    valuesFile: artifactory-oss-values.yaml
+    valuesFile: nexus3-values.yaml

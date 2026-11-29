@@ -1,5 +1,5 @@
 # Mínimo de arranque de CloudNativePG (operador + instancias). DNS lo cubre Foundation.
-# El ingreso de consumidores EXTERNOS (GitLab, SonarQube, Artifactory, Prometheus) va en
+# El ingreso de consumidores EXTERNOS (GitLab, SonarQube, Nexus, Prometheus) va en
 # postgres-network-policy.yaml (este mismo kustomization): es dependencia de arranque —
 # los consumidores no pasan sus init containers sin postgres:5432.
 # Los clientes internos del componente (job init, pgAdmin) se gestionan aquí mismo.
