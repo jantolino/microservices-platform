@@ -15,20 +15,22 @@ metadata:
 spec:
   hard:
     # --- GARANTÍAS (Lo que necesitan para funcionar en estado normal) ---
-    # Tomado exactamente de la Tabla de Capacity Planning (Sumatoria + 20% Headroom)
-    requests.cpu: "1800m"
-    requests.memory: "4Gi"
+    # Sizing: Jenkins (controller+sidecar ~325m/1Gi req) + SonarQube (250m/1Gi req)
+    # + init containers al default del LimitRange + agentes JNLP efímeros.
+    requests.cpu: "2500m"
+    requests.memory: "6Gi"
     
     # --- PICOS MÁXIMOS (Burst Protection / Undercommit) ---
-    # Permitimos que devops-tools haga "burst" hasta 3.5 CPUs, pero no más, 
-    # para asegurar que le quede CPU física a monitoring y data-services si pican al mismo tiempo.
-    limits.cpu: "1900m"
-    limits.memory: "5Gi"
+    # Observado: jenkins-0 consume ~1500m/4Gi en limits (init containers heredan
+    # defaults del LimitRange). SonarQube pide 1000m/2Gi. Se deja margen para
+    # agentes efímeros (200m/512Mi c/u) sin ahogar a monitoring/data-services.
+    limits.cpu: "3500m"
+    limits.memory: "8Gi"
     
     # --- CONTROL PLANO (Anti-DDoS Interno) ---
-    # Jenkins puede generar agentes efímeros. Limitamos a 20 pods para no 
-    # saturar la base de datos de Kubernetes (etcd) en una PC local.
-    pods: "20"
+    # Jenkins puede generar agentes efímeros. 30 pods cubre controller + sonar
+    # + varios agentes simultáneos sin saturar etcd en una PC local.
+    pods: "30"
 ---
 # 3. Límites por Defecto por Pod (LimitRange)
 apiVersion: v1
