@@ -1,5 +1,7 @@
-# Mínimo de arranque de SonarQube: UI (Traefik), métricas (Prometheus) y
-# egress a Postgres + webhooks de quality gate hacia Jenkins.
+# Mínimo de arranque de SonarQube: NP nativa (ingress/egress L3-L4) + CNP
+# (DNS L7 y FQDN repo1.maven.org para el init inject-prometheus-exporter).
+# UI (Traefik), métricas (Prometheus), egress a Postgres y webhooks de
+# quality gate hacia Jenkins.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -51,3 +53,38 @@ spec:
               app.kubernetes.io/name: jenkins
       ports:
         - port: 8080
+---
+# Egress que una NP nativa no puede expresar: el init container
+# inject-prometheus-exporter descarga el JAR desde Maven Central (host fijo).
+# El bloque DNS repite **.cluster.local para no anular el filtro L7 de la
+# CCNP dns-allowlist-clusterwide.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: sonarqube-egress
+  namespace: devops-tools
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: sonarqube
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "**.cluster.local"
+              - matchName: repo1.maven.org
+    - toFQDNs:
+        - matchName: repo1.maven.org
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
