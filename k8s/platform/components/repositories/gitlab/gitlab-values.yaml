@@ -96,6 +96,8 @@ gitlab:
     logLevel: debug
     minReplicas: 1
     maxReplicas: 1
+    ingress:
+      enabled: false   # nginx-ingress no existe; Traefik IngressRoute hace el routing
     resources:
       requests:
         cpu: 100m
