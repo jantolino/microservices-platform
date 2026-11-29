@@ -112,6 +112,7 @@ spec:
               - matchName: mirrors.updates.jenkins.io
               - matchName: get.jenkins.io
               - matchPattern: "*.cloudflare.jenkins.io"
+              - matchName: archives.jenkins.io
     - toFQDNs:
         - matchName: updates.jenkins.io
         - matchName: plugins.jenkins.io
@@ -119,6 +120,7 @@ spec:
         - matchName: mirrors.updates.jenkins.io
         - matchName: get.jenkins.io
         - matchPattern: "*.cloudflare.jenkins.io"
+        - matchName: archives.jenkins.io
       toPorts:
         - ports:
             - port: "443"
