@@ -177,6 +177,7 @@ spec:
               - matchName: helm.releases.hashicorp.com
               - matchName: ot-container-kit.github.io
               - matchName: stevehipwell.github.io
+              - matchName: steve.hipwell.xyz
     # Allowlist externa (1.2f): GitHub + repos Helm de k8s/platform/components/*/kustomization.yaml
     - toFQDNs:
         - matchName: github.com
@@ -203,6 +204,7 @@ spec:
         - matchName: helm.releases.hashicorp.com
         - matchName: ot-container-kit.github.io
         - matchName: stevehipwell.github.io
+        - matchName: steve.hipwell.xyz
       toPorts:
         - ports:
             - port: "443"

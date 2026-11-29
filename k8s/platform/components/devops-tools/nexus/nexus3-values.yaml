@@ -29,19 +29,19 @@ rootPassword:
 config:
   enabled: true
   job:
-    resources:
-      requests: { cpu: 25m, memory: 64Mi }
+    resources:                      # min LimitRange devops-tools: 50m/64Mi
+      requests: { cpu: 50m, memory: 64Mi }
       limits:   { cpu: 200m, memory: 256Mi }
 
 # OBLIGATORIO por LimitRange: sidecars tail-*-log (x3) e inits llevan resources
 # explícitos o el pod pediría ~3750m/8.5Gi de limits y rompería el ResourceQuota.
 chownDataDir: false
-initResources:
-  requests: { cpu: 25m, memory: 64Mi }
+initResources:                    # min LimitRange devops-tools: 50m/64Mi
+  requests: { cpu: 50m, memory: 64Mi }
   limits:   { cpu: 200m, memory: 256Mi }
 tailLogs:
-  resources:
-    requests: { cpu: 10m, memory: 32Mi }
+  resources:                      # min LimitRange devops-tools: 50m/64Mi
+    requests: { cpu: 50m, memory: 64Mi }
     limits:   { cpu: 50m, memory: 64Mi }
 
 persistence:
