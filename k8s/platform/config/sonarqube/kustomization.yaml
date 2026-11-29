@@ -3,5 +3,4 @@ kind: Kustomization
 
 resources:
   - sonarqube-service-monitor.yaml
-  - sonarqube-network-policy.yaml
   - sonarqube-ingress-route.yaml

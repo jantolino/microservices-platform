@@ -11,6 +11,7 @@ labels:
 
 resources:
   - sonarqube-es.yaml
+  - sonarqube-network-policy.yaml
 
 helmCharts:
   - name: sonarqube

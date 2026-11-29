@@ -11,6 +11,7 @@ labels:
 
 resources:
   - jenkins-es.yaml
+  - jenkins-network-policy.yaml
 
 helmCharts:
   - name: jenkins

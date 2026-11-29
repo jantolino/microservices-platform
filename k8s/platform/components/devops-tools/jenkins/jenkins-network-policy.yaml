@@ -1,0 +1,115 @@
+# Mínimo de arranque de Jenkins: NP nativa (ingress/egress L3-L4) + CNP
+# (entidad kube-apiserver y allowlist FQDN para installPlugins).
+# El bloque DNS de la CNP repite **.cluster.local para no anular el filtro
+# L7 de la CCNP dns-allowlist-clusterwide.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jenkins-zero-trust
+  namespace: devops-tools
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: jenkins
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # 1. UI/API desde Traefik (jenkins.dev.lab)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: networking
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - port: 8080
+    # 2. Métricas desde Prometheus
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - port: 8080
+    # 3. Agentes JNLP (pods efímeros del kubernetes plugin, mismo ns)
+    - from:
+        - podSelector: {}
+      ports:
+        - port: 50000
+    # 4. Webhooks desde GitLab webservice
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: repositories
+          podSelector:
+            matchLabels:
+              release: gitlab
+              app: webservice
+      ports:
+        - port: 8080
+  egress:
+    # 1. GitLab (clone de código + notificaciones de estado)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: repositories
+          podSelector:
+            matchLabels:
+              release: gitlab
+              app: webservice
+      ports:
+        - port: 8080
+    # 2. SonarQube (scanner / quality gate)
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sonarqube
+      ports:
+        - port: 9000
+---
+# Egress que una NP nativa no puede expresar: entidad kube-apiserver (el
+# plugin kubernetes crea los agent pods vía API) y FQDNs de plugins.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: jenkins-egress
+  namespace: devops-tools
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: jenkins
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "**.cluster.local"
+              - matchName: updates.jenkins.io
+              - matchName: plugins.jenkins.io
+              - matchName: mirrors.jenkins.io
+    - toFQDNs:
+        - matchName: updates.jenkins.io
+        - matchName: plugins.jenkins.io
+        - matchName: mirrors.jenkins.io
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

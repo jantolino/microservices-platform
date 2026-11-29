@@ -3,5 +3,4 @@ kind: Kustomization
 
 resources:
   - jenkins-service-monitor.yaml
-  - jenkins-network-policy.yaml
   - jenkins-ingress-route.yaml

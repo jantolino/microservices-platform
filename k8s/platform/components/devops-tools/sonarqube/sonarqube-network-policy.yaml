@@ -1,3 +1,5 @@
+# Mínimo de arranque de SonarQube: UI (Traefik), métricas (Prometheus) y
+# egress a Postgres + webhooks de quality gate hacia Jenkins.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -42,3 +44,10 @@ spec:
               cnpg.io/cluster: postgres
       ports:
         - port: 5432
+    # Webhooks de quality gate hacia Jenkins (mismo ns)
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: jenkins
+      ports:
+        - port: 8080
