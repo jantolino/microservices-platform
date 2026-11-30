@@ -35,7 +35,7 @@ config:
 
 # OBLIGATORIO por LimitRange: sidecars tail-*-log (x3) e inits llevan resources
 # explícitos o el pod pediría ~3750m/8.5Gi de limits y rompería el ResourceQuota.
-chownDataDir: false
+chownDataDir: true
 initResources:                    # min LimitRange devops-tools: 50m/64Mi
   requests: { cpu: 50m, memory: 64Mi }
   limits:   { cpu: 200m, memory: 256Mi }
