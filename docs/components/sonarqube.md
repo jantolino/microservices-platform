@@ -143,7 +143,7 @@ helm upgrade --install sonarqube sonarqube/sonarqube \
 ### 4.5 Verificar la instalación
 
 ```bash
-kubectl get pods -n devops-tools -l app.kubernetes.io/name=sonarqube -w
+kubectl get pods -n devops-tools -l app=sonarqube -w
 ```
 
 Esperar a que el pod sonarqube-sonarqube-0 pase a estado Running (puede tardar varios minutos).
@@ -214,7 +214,8 @@ metadata:
 spec:
   selector:
     matchLabels:
-      app.kubernetes.io/name: sonarqube
+      app: sonarqube
+      release: sonarqube
   endpoints:
     - port: web
       interval: 30s
@@ -257,8 +258,8 @@ Una vez aplicado el IngressRoute, acceder a http://sonarqube.dev.lab.
 ### 8.1 Verificar estado
 
 ```bash
-kubectl get statefulset,svc,pod -n devops-tools -l app.kubernetes.io/name=sonarqube
-kubectl get pvc -n devops-tools -l app.kubernetes.io/name=sonarqube
+kubectl get statefulset,svc,pod -n devops-tools -l app=sonarqube
+kubectl get pvc -n devops-tools -l app=sonarqube
 ```
 
 ### 8.2 Logs
@@ -291,7 +292,7 @@ helm uninstall sonarqube -n devops-tools
 ### 9.2 Eliminar PVCs residuales (opcional)
 
 ```bash
-kubectl delete pvc -n devops-tools -l app.kubernetes.io/name=sonarqube
+kubectl delete pvc -n devops-tools -l app=sonarqube
 ```
 
 ### 9.3 Eliminar recursos adicionales

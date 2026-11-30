@@ -7,7 +7,7 @@
 # 2. ArgoCD (Helm). El Redis standalone ya no se instala con bootstrap: se elimina
 #    en FASE 1 junto con su Application y sus recursos gestionados.
 # 3. Webhooks e instancias de CRDs con finalizers
-# 4. Namespaces de Foundation
+# 4. Namespaces de Foundation y objetos huérfanos en etcd
 # 5. Volúmenes persistentes y datos residuales
 # 6. CRDs, RBAC de clúster y StorageClasses
 
@@ -51,10 +51,10 @@ STORAGE_CLASSES=("local-default" "nfs")
 CLUSTERWIDE_POLICIES=("dns-allowlist-clusterwide" "coredns-ingress-protection")
 
 # Nombres de ClusterRoles, ClusterRoleBindings y Webhooks creados por bootstrap.sh y las apps de ArgoCD
-CLUSTER_PATTERN="argocd|cert-manager|external-secrets|externalsecret|secretstore|vault|redis"
+CLUSTER_PATTERN="argocd|cert-manager|external-secrets|externalsecret|secretstore|vault|redis|cnpg|cloudnative-pg|rabbitmq|traefik|prometheus|trivy|jaeger|headlamp|kibana|filebeat|elasticsearch|pgadmin|gitlab|jenkins|nexus|sonarqube"
 
-# Grupos de API de los CRDs instalados (ArgoCD, cert-manager, ESO, VCO, Redis Operator)
-CRD_GROUP_PATTERN="argoproj\.io$|cert-manager\.io$|external-secrets\.io$|redhatcop\.redhat\.io$|opstreelabs\.in$"
+# Grupos de API de los CRDs instalados (ArgoCD, cert-manager, ESO, VCO, Redis Operator, CNPG, RabbitMQ, Traefik, Prometheus, Trivy)
+CRD_GROUP_PATTERN="argoproj\.io$|cert-manager\.io$|external-secrets\.io$|redhatcop\.redhat\.io$|opstreelabs\.in$|cnpg\.io$|rabbitmq\.com$|traefik\.io$|traefik\.containo\.us$|monitoring\.coreos\.com$|aquasecurity\.github\.io$"
 
 ROOT_APP_NAME="platform-root"
 SECRETS_DIR="k8s/.secrets"
@@ -95,6 +95,24 @@ purge_custom_resources() {
             fi
             log_info "$crd $item eliminado"
         done
+    done
+}
+
+# Elimina objetos que siguen en etcd bajo los namespaces de la plataforma (huérfanos de un namespace forzado
+# o atascado); si sobreviven, reaparecen al recrear el namespace con el mismo nombre.
+purge_orphan_resources() {
+    log_step "Eliminando objetos huérfanos de los namespaces de la plataforma..."
+    local r name ns
+    local ns_regex
+    ns_regex="$(IFS='|'; echo "${NAMESPACES[*]}")"
+    for r in $(kubectl api-resources --verbs=list,delete --namespaced -o name 2>/dev/null | grep -vE '^events(\.|$)' || true); do
+        kubectl get "$r" -A -o jsonpath='{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' 2>/dev/null \
+            | grep -E "^($ns_regex) " \
+            | while read -r ns name; do
+                strip_finalizers "$r" "$name" "$ns"
+                kubectl delete "$r" "$name" -n "$ns" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+                log_info "$r/$name ($ns) eliminado"
+            done || true
     done
 }
 
@@ -184,10 +202,12 @@ delete_platform_volumes() {
 
     # Datos del storage-provisioner de Minikube: si sobreviven, Vault arrancaría
     # ya inicializado con claves de la instalación anterior.
-    if command -v minikube &>/dev/null && [ "$(kubectl config current-context 2>/dev/null)" == "minikube" ]; then
-        log_info "Eliminando datos residuales de /tmp/hostpath-provisioner en Minikube..."
+    local mk_profile
+    mk_profile="$(kubectl config current-context 2>/dev/null || true)"
+    if command -v minikube &>/dev/null && [ -n "$mk_profile" ] && minikube status -p "$mk_profile" &>/dev/null; then
+        log_info "Eliminando datos residuales de /tmp/hostpath-provisioner en Minikube ($mk_profile)..."
         for ns in "${NAMESPACES[@]}"; do
-            minikube ssh -- "sudo rm -rf /tmp/hostpath-provisioner/$ns" >/dev/null 2>&1 || true
+            minikube ssh -p "$mk_profile" -- "sudo rm -rf /tmp/hostpath-provisioner/$ns" >/dev/null 2>&1 || true
         done
     fi
 }
@@ -283,6 +303,7 @@ for ns in "${NAMESPACES[@]}"; do
     if namespace_exists "$ns" && ! wait_for_namespace_deletion "$ns" 180; then
         log_error "Namespace $ns atascado en Terminating. Limpiando residuos y forzando..."
         purge_custom_resources
+        purge_orphan_resources
         force_delete_namespace "$ns"
         wait_for_namespace_deletion "$ns" 30 || log_error "Namespace $ns sigue presente; revísalo con: kubectl get namespace $ns -o yaml"
     fi
@@ -291,6 +312,8 @@ done
 # ============================================
 # FASE 5: Volúmenes persistentes y datos residuales
 # ============================================
+purge_orphan_resources
+
 log_step "FASE 5: Eliminando volúmenes persistentes de la plataforma..."
 delete_platform_volumes
 
@@ -303,6 +326,7 @@ purge_custom_resources
 delete_platform_crds
 delete_cluster_resources_by_name clusterrolebinding
 delete_cluster_resources_by_name clusterrole
+delete_cluster_resources_by_name ingressclass
 delete_cluster_resources_by_name validatingwebhookconfiguration
 delete_cluster_resources_by_name mutatingwebhookconfiguration
 

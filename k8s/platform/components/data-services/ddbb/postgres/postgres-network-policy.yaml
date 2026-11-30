@@ -39,7 +39,8 @@ spec:
               kubernetes.io/metadata.name: devops-tools
           podSelector:
             matchLabels:
-              app.kubernetes.io/name: sonarqube
+              app: sonarqube
+              release: sonarqube
       ports:
         - port: 5432
     # 3. Nexus (chart stevehipwell/nexus3: name+instance+component=repository)

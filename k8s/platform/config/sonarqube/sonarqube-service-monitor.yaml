@@ -8,7 +8,8 @@ metadata:
 spec:
   selector:
     matchLabels:
-      app.kubernetes.io/name: sonarqube
+      app: sonarqube
+      release: sonarqube
   namespaceSelector:
     matchNames:
       - devops-tools
