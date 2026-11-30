@@ -74,8 +74,7 @@ registry:
 # cert-manager paralelo en repositories cuyo webhook colisiona con el de la
 # plataforma (wave 00). TLS termina en Traefik (wildcard) y GitLab no gestiona
 # certificados: no se necesita.
-certmanager:
-  install: false
+installCertmanager: false
 
 prometheus:
   install: false
