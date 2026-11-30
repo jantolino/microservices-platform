@@ -9,11 +9,6 @@ labels:
       platform.dev/component: gitlab
     includeSelectors: false
 
-resources:
-  - gitlab-network-policy.yaml
-  - gitlab-postgres-es.yaml
-  - gitlab-redis-es.yaml
-
 helmCharts:
   - name: gitlab
     repo: https://charts.gitlab.io
