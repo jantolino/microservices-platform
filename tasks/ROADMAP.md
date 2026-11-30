@@ -93,6 +93,53 @@ Como Arquitecto de Plataforma DevOps Senior, tu responsabilidad es:
 
 > Wave 19 = `19-platform-tls` (`config/platform-tls/`: CA raíz selfsigned + cert `*.dev.lab` + `TLSStore default`). Debe existir ANTES de que las rutas migren a `websecure` (1.42/F21, waves 20+).
 > Wave 21 (`21-config-cert-manager`) queda SIN contenido TLS (gap documentado): conserva solo el ServiceMonitor de cert-manager.
+> ⚠️ **La tabla anterior está superada por el esquema real de waves** (ver «Estado actual 30-11-2026»).
+
+---
+
+## Estado actual (30-11-2026)
+
+### Esquema real de sync-waves
+
+| Rango | Contenido |
+|---|---|
+| `-6` … `-1` | Núcleo: `00-cert-manager` (-6), `01-external-secrets` (-5), `02-vault` (-4), `03-vault-config-operator` (-3), `04-config-vault-config-operator` (-2), `05-config-cluster-secret-store` (-1) |
+| `06` … `19` | Componentes (prefijo numérico = wave) |
+| `100` … `119` | Config posterior por componente (`100-config-platform-tls`, `101-config-argocd`, … `119-config-nexus`); en `bootstrap/temp/` |
+
+Orden de componentes: `06-redis`, `07-rabbitmq`, `08-postgres`, `09-jenkins`, `10-sonarqube`, `11-nexus`, `12-gitlab`, `13-prometheus-stack`, `14-elk`, `15-jaeger`, `16-trivy`, `17-headlamp`, `18-traefik`. Ajustes recientes: `12-gitlab` (19→12) y `18-traefik` (12→18). Existe además `18-config-gitlab-pre-sync` en `temp/`.
+
+### Componentes desplegados con éxito
+
+- **Núcleo (en `03-platform-orchestration/`):** cert-manager, external-secrets, vault, vault-config-operator, config-vault-config-operator, config-cluster-secret-store.
+- **Componentes en `03-platform-orchestration/`:** redis (06), postgres (08), jenkins (09), sonarqube (10), nexus (11).
+- **Componentes aún en `bootstrap/temp/` pero ya desplegados:** rabbitmq (07), gitlab (12), prometheus-stack (13), traefik (18).
+
+### Componentes pendientes de desplegar
+
+- `14-elk`, `15-jaeger`, `16-trivy`, `17-headlamp` (siguen en `bootstrap/temp/`).
+- Todos los wrappers `1xx-config-*` (`temp/`) se mueven según la regla de despliegue gradual.
+
+### Cambios y validaciones recientes
+
+- [x] **SonarQube ↔ PostgreSQL (timeout 5432):** la NetworkPolicy de PostgreSQL seleccionaba SonarQube con `app.kubernetes.io/name`, label que los pods no llevan. Selector correcto: `app: sonarqube` + `release: sonarqube`. Corregido en `postgres-network-policy.yaml`, `prometheus-scrape-network-policy.yaml`, `traefik-to-sonarqube.yaml`, `sonarqube-service-monitor.yaml` y `docs/components/sonarqube.md`. El bug reapareció tras un `git reset --hard` que revirtió los fixes: se reaplicaron.
+- [x] **SonarQube admin:** se **descartó** el modelo break-glass (Job PostSync + ExternalSecret admin) por fallo de complejidad de contraseña (`Password must contain at least one uppercase character`). Se mantiene el cambio de contraseña inicial por UI en el primer login.
+- [x] **`bootstrap-uninstall.sh` ampliado:** patrones de CRDs y recursos de clúster, barrido de recursos namespaced huérfanos (`purge_orphan_resources`), `IngressClass`, y limpieza de `hostpath-provisioner` usando el perfil Minikube del contexto actual. 🖥️ Solo validado con `bash -n`; ☸️ pendiente de ejecutar contra el clúster. Riesgo: `CLUSTER_PATTERN` es amplio (nombres genéricos como `prometheus`, `gitlab`) y borra finalizers de todos los recursos de los namespaces de plataforma.
+- [~] **CNPG tras reinstall:** webhook `mcluster.cnpg.io` con `connection refused` por operador sin pods (Deployment/ReplicaSet 0/1, sin `FailedCreate`). Había CRDs CNPG y un `RabbitmqCluster` huérfanos tras el uninstall. Causa raíz del pod ausente sin confirmar.
+- [ ] **pgAdmin:** `[Errno 13] Permission denied: '/var/lib/pgadmin/sessions'` (permisos del volumen). Sin diagnosticar ni corregir; `pgadmin-values.yaml` no define initContainer ni `securityContext`.
+- [x] **Vault `404` al descargar `helm.releases.hashicorp.com/index.yaml`:** causa = VPN desactivada. El error de ArgoCD sugiere un fallo de manifiesto pero es de conectividad del repo-server.
+
+### Decisiones nuevas / en estudio
+
+- **Salida a internet de componentes (en estudio):** hay componentes que necesitan internet (Jenkins: plugins; otros). Mantener zero-trust. Opciones evaluadas:
+  1. **Switch con TTL fijo**: `CiliumNetworkPolicy` de egress con `toFQDNs` que se crea y se borra automáticamente tras N minutos (recomendada para empezar).
+  2. **Cierre por inactividad real** (p. ej. 3 min sin flujos) con Hubble + controlador que borra la CNP.
+  3. **Proxy de salida con allowlist** (Squid o Nexus como proxy de plugins/Maven), sin abrir ni cerrar nada.
+  4. Prehornear plugins en la imagen (descartada por complejidad).
+  - Condiciones: nunca `0.0.0.0/0`; quién activa el switch debe estar bajo RBAC/pipeline; ArgoCD `selfHeal` revierte una CNP aplicada fuera de Git.
+  - [ ] Inventario previo: componente → dominios → momento (arranque, plugins, escaneos). Relacionado con 1.2e.
+- **SMTP para Alertmanager:** decidido incorporar un SMTP; proveedor sin elegir (se define más adelante). Requerirá credenciales en Vault, ExternalSecret y egress acotado por FQDN.
+- **Control de quién ejecuta `bootstrap.sh` / `bootstrap-uninstall.sh`:** los scripts exigen cluster-admin. Hardening futuro: RBAC por rol, no repartir el kubeconfig admin, OIDC, ejecución solo desde pipeline, políticas de admisión (Kyverno/OPA) que protejan los namespaces de plataforma.
 
 ---
 
@@ -305,7 +352,10 @@ Como Arquitecto de Plataforma DevOps Senior, tu responsabilidad es:
   - [x] Wrapper `config-redis-insight`.
   - [x] Wrapper `config-redis`.
 - [ ] **4.2** Reinicio ante cambio de secretos (Stakater Reloader o equivalente).
-- [ ] **4.3** Actualizar `bootstrap-uninstall.sh` con nuevos namespaces, CRDs y PVs.
+- [~] **4.3** Actualizar `bootstrap-uninstall.sh` con nuevos namespaces, CRDs y PVs. 🖥️ Ampliado (ver «Estado actual»); ☸️ pendiente de ejecutarlo contra el clúster y revisar el alcance de `CLUSTER_PATTERN`.
+- [ ] **4.8** Salida controlada a internet por componente (switch temporal o proxy con allowlist). Ver «Decisiones nuevas / en estudio».
+- [ ] **4.9** SMTP para Alertmanager (proveedor por decidir).
+- [ ] **4.10** Gobierno de acceso a los scripts de bootstrap/uninstall (RBAC, OIDC, pipeline, admisión).
 - [ ] **4.4** Login humano a Vault (userpass / OIDC con GitLab como IdP).
 - [ ] **4.5** Backups: Velero + MinIO como componentes; snapshots de Vault Raft.
 - [ ] **4.6** TLS interno — migración por componente.
@@ -352,6 +402,12 @@ docs/
 | Auditoría | IngressRoute service names deben validarse contra el releaseName del chart: pgAdmin=`pgadmin4-v1-62-0`, Artifactory=`artifactory-oss`, Kibana=`kibana`, SonarQube=`sonarqube` |
 | Auditoría | ResourceQuota de data-services (900m CPU) es insuficiente para los workloads (~1950m). Pods rechazados |
 | Auditoría | Vault/VCO viven en namespace `secrets-manager`, no `security` ni `vault`. Todos los README y YAMLs deben reflejarlo |
+| Labels | SonarQube lleva `app`+`release`, no `app.kubernetes.io/name`. Verificar con `kubectl get pod <x> -o jsonpath='{.metadata.labels}'` antes de escribir un selector |
+| Git | Un `git reset --hard` revierte fixes posteriores sin avisar. Revisar `git diff`/`git log` tras cualquier reset |
+| SonarQube | La contraseña admin se cambia por UI en el primer login; el modelo break-glass vía Job falló por la política de complejidad |
+| ArgoCD | `is not a valid chart repository ... 404` en `helm pull` puede ser conectividad (VPN apagada), no un error del manifiesto |
+| Uninstall | Tras desinstalar pueden quedar CRDs y CRs huérfanos (CNPG, RabbitMQ) que rompen la reinstalación (webhook sin endpoints) |
+| Seguridad | `bootstrap.sh` y `bootstrap-uninstall.sh` requieren cluster-admin: el control real es de credenciales/RBAC, no del script |
 
 ## Notas abiertas
 
@@ -361,3 +417,6 @@ docs/
 - CNPs sin validar en cluster (labels/puertos reales) hasta disponer de Cilium/Hubble (ver 1.1, 1.3, 1.2f).
 - `bootstrap.sh` aún no siembra las credenciales de la tabla 1.6 (solo el auth method del VCO).
 - IngressRoutes aún en `web` sin TLS: migración pendiente (1.42).
+- Los ítems de Fase 3 referidos a `artifactory` (3.6) no reflejan el estado actual: el repositorio de artefactos desplegado es `11-nexus`.
+- Tras cualquier `git reset`, verificar que no se perdieron fixes previos (p. ej. selectores de NetworkPolicy de SonarQube).
+- Conectividad externa (VPN) es prerrequisito del repo-server de ArgoCD para descargar charts no cacheados.
