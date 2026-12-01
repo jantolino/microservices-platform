@@ -3,12 +3,10 @@ minimumMasterNodes: 1
 
 clusterHealthCheckParams: "wait_for_status=yellow&timeout=1s"
 
-clusterConfig:
-  elasticsearch.yml: |
-    cluster.routing.allocation.disk.threshold_enabled: false
-    xpack.security.enabled: true
-    xpack.security.transport.ssl.enabled: false
-    xpack.security.http.ssl.enabled: false
+# Sin clusterConfig/esConfig: era una clave no reconocida por el chart 8.5.1
+# (dead config). Con los defaults el chart activa xpack.security + TLS
+# (createCert: true, protocol: https) y genera los Secrets
+# elasticsearch-master-certs y elasticsearch-master-credentials.
 
 secret:
   enabled: true

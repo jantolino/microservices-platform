@@ -6,13 +6,16 @@ namespace: monitoring
 labels:
   - pairs:
       app.kubernetes.io/part-of: microservices-platform
-      platform.dev/component: jaeger
+      platform.dev/component: tempo
     includeSelectors: false
 
+resources:
+  - tempo-network-policy.yaml
+
 helmCharts:
-  - name: jaeger
-    repo: https://jaegertracing.github.io/helm-charts
-    version: 4.7.0
-    releaseName: jaeger
+  - name: tempo
+    repo: https://grafana-community.github.io/helm-charts
+    version: 3.2.1
+    releaseName: tempo
     namespace: monitoring
-    valuesFile: jaeger-values.yaml
+    valuesFile: tempo-values.yaml

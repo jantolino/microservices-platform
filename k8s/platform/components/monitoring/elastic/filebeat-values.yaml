@@ -1,0 +1,19 @@
+daemonset:
+  labels:
+    part-of: microservices-platform
+
+  securityContext:
+    runAsUser: 0
+    privileged: true
+
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "250Mi"
+    limits:
+      memory: "512Mi"
+
+# Sin elasticsearchHosts: no es una clave raíz del chart filebeat 8.5.1.
+# El filebeatConfig por defecto ya apunta a https://elasticsearch-master:9200
+# y lee usuario/password (elasticsearch-master-credentials) y CA
+# (elasticsearch-master-certs) de los Secrets generados por el chart de ES.

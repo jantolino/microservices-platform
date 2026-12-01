@@ -229,7 +229,7 @@ spec:
 
 Luego, añadir la entrada en /etc/hosts apuntando a la IP del clúster (ej. minikube ip).
 
-### 6.3 ELK y Jaeger
+### 6.3 ELK y Tempo
 
 Logs: Jenkins escribe logs en stdout, que Filebeat recoge y envía a Elasticsearch. Se pueden ver en Kibana filtrando por kubernetes.namespace=devops-tools y kubernetes.container.name=jenkins.
 

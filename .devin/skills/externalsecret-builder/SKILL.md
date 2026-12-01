@@ -13,4 +13,4 @@ Reglas:
 Réplica Distribuida: componentes que comparten contraseña apuntan al MISMO Vault path
 Guardar SIEMPRE en config// y agregar al kustomization.yaml
 Patrón de paths: secret/data/platform/databases/ para DBs, secret/data/platform/tools/ para tools
-Jaeger NO usa Vault para elastic: referencia el secret auto-generado elasticsearch-master-elastic-password
+Tempo no usa Elasticsearch ni credenciales (disco local); Kibana/Filebeat referencian el secret auto-generado elasticsearch-master-elastic-password

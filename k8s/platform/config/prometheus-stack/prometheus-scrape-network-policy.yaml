@@ -105,10 +105,11 @@ spec:
               protocol: TCP
     - toEndpoints:
         - matchLabels:
-            app.kubernetes.io/name: jaeger
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: tempo
       toPorts:
         - ports:
-            - port: "8888"
+            - port: "3200"
               protocol: TCP
     - toEndpoints:
         - matchLabels:

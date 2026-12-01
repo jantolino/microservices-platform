@@ -27,7 +27,7 @@ El stack ELK proporciona:
 - **Kibana**: Visualización y análisis de logs a través de dashboards.
 - **Filebeat**: Recolección de logs desde los nodos del clúster y contenedores.
 
-Este despliegue forma parte de la solución de observabilidad junto con Prometheus (métricas) y Jaeger (trazas). Todos los componentes están etiquetados con `part-of: microservices-platform` para facilitar la identificación en el clúster.
+Este despliegue forma parte de la solución de observabilidad junto con Prometheus (métricas) y Tempo (trazas). Todos los componentes están etiquetados con `part-of: microservices-platform` para facilitar la identificación en el clúster.
 
 ## 2. Documentación
 

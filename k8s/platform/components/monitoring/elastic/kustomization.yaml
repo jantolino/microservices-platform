@@ -6,8 +6,12 @@ namespace: monitoring
 labels:
   - pairs:
       app.kubernetes.io/part-of: microservices-platform
-      platform.dev/component: elk
+      platform.dev/component: elastic
     includeSelectors: false
+
+resources:
+  - elk-clients-network-policy.yaml
+  - elk-network-policy.yaml
 
 helmCharts:
   - name: elasticsearch
@@ -16,13 +20,6 @@ helmCharts:
     releaseName: elasticsearch
     namespace: monitoring
     valuesFile: elasticsearch-values.yaml
-
-  - name: kibana
-    repo: https://helm.elastic.co
-    version: 8.5.1
-    releaseName: kibana
-    namespace: monitoring
-    valuesFile: kibana-values.yaml
 
   - name: filebeat
     repo: https://helm.elastic.co

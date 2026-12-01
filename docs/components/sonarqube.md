@@ -226,7 +226,7 @@ spec:
 
 SonarQube escribe logs en stdout; Filebeat los recoge y envía a Elasticsearch. Se pueden consultar en Kibana filtrando por kubernetes.namespace=devops-tools y kubernetes.container.name=sonarqube.
 
-### 6.4 Jaeger
+### 6.4 Tempo
 
 No se configura de forma nativa, pero los análisis pueden instrumentarse en los pipelines de Jenkins.
 

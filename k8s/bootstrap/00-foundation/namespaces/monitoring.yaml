@@ -19,11 +19,11 @@ spec:
     requests.memory: "3.5Gi"
     
     # --- PICOS MÁXIMOS (Burst Protection / Undercommit) ---
-    # monitoring aloja Prometheus, Grafana, ELK, Jaeger - stack de observabilidad completo.
+    # monitoring aloja Prometheus, Grafana, ELK, Tempo - stack de observabilidad completo.
     # Permitimos burst generoso ya que estos servicios pueden tener picos de ingesta.
     # kube-prometheus-stack con resources explícitos suma ~1.5CPU/2.9Gi de límites;
     # el margen cubre el surge de un rolling update (Deployments nuevos + antiguos).
-    # Cuando lleguen ELK/Jaeger habrá que revisar esta quota.
+    # Tempo suma 300m/768Mi de límites; cuando llegue ELK habrá que revisar esta quota.
     limits.cpu: "2500m"
     limits.memory: "4.5Gi"
 

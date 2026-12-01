@@ -63,20 +63,11 @@ env:
   - name: NEXUS_DATASTORE_NEXUS_PASSWORD
     valueFrom:
       secretKeyRef: { name: nexus-database, key: db-password }
-
-# Ejemplo: Jaeger v2 (env var + ${env:} en config)
-jaeger:
-  extraEnv:
-    - name: ELASTIC_PASSWORD
-      valueFrom:
-        secretKeyRef:
-          name: elasticsearch-master-elastic-password
-          key: elastic-password
 ```
 
 ## Casos especiales
 
-- **Elasticsearch**: el chart elastic auto-genera `elasticsearch-master-elastic-password` (sin Vault). Jaeger lo consume vía `secretKeyRef`.
+- **Elasticsearch**: el chart elastic auto-genera `elasticsearch-master-elastic-password` (sin Vault). Tempo no lo usa: almacena las trazas en disco local y no tiene credenciales.
 - **RabbitMQ**: sin `default_user`/`default_pass` en el CR, el operador genera credenciales aleatorias en el Secret `rabbitmq-default-user` (namespace `data-services`). Un ExternalSecret no puede inyectar en `additionalConfig` del CR.
 - **Redis standalone**: Secret `redis-auth` creado por el ExternalSecret `redis-es.yaml` del componente (`secret/data/platform/databases/redis`). GitLab consume el mismo path vía su propio ExternalSecret.
 - **Redis embebido de ArgoCD**: password generada por el Job `argocd-redis-secret-init` del chart en el Secret `argocd-redis` (no pasa por Vault; solo lo usa ArgoCD).

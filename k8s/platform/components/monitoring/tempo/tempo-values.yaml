@@ -1,0 +1,44 @@
+# Valores validados contra grafana-community/tempo 3.2.1 (Tempo 3.1.1, modo monolítico).
+# Trazas en disco local (PVC); sin Elasticsearch ni credenciales.
+extraLabels:
+  part-of: microservices-platform
+
+tempo:
+  # Sizing explícito: sin resources heredaría 500m/1Gi del LimitRange de 'monitoring'.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 300m
+      memory: 768Mi
+
+  # Retención de 10 días. Desde chart 3.2.0 se aplica a backend_worker.compaction.block_retention.
+  retention: 240h
+
+  reportingEnabled: false
+
+  # Métricas RED y service graph hacia Prometheus (requiere enableRemoteWriteReceiver en
+  # prometheus-stack-values.yaml). Tempo 3.x no soporta el processor local-blocks.
+  metricsGenerator:
+    enabled: true
+    remoteWriteUrl: "http://prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090/api/v1/write"
+    storage:
+      path: /var/tempo/metrics
+
+  overrides:
+    defaults:
+      metrics_generator:
+        processors:
+          - service-graphs
+          - span-metrics
+
+persistence:
+  enabled: true
+  size: 10Gi
+  accessModes:
+    - ReadWriteOnce
+
+# ServiceMonitor centralizado en config/tempo/tempo-service-monitor.yaml
+serviceMonitor:
+  enabled: false

@@ -161,7 +161,7 @@ spec:
               - matchName: sonarsource.github.io
               - matchName: aquasecurity.github.io
               - matchName: redhat-cop.github.io
-              - matchName: jaegertracing.github.io
+              - matchName: grafana-community.github.io
               - matchName: prometheus-community.github.io
               - matchName: charts.jetstack.io
               - matchName: charts.gitlab.io
@@ -188,7 +188,7 @@ spec:
         - matchName: sonarsource.github.io
         - matchName: aquasecurity.github.io
         - matchName: redhat-cop.github.io
-        - matchName: jaegertracing.github.io
+        - matchName: grafana-community.github.io
         - matchName: prometheus-community.github.io
         - matchName: charts.jetstack.io
         - matchName: charts.gitlab.io

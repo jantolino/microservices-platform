@@ -50,7 +50,7 @@ Documentación completa del clúster Kubernetes desplegado en entorno local (WSL
 Este proyecto despliega una plataforma completa que soporta el desarrollo y despliegue de microservicios. No se refiere a los microservicios de negocio en sí, sino a la infraestructura de soporte (plataforma) que permite construirlos, desplegarlos y monitorearlos sobre Kubernetes. La arquitectura está dividida en capas lógicas:
 
 - **Ingress**: Traefik como punto único de entrada.
-- **Observabilidad**: Prometheus, Grafana, Alertmanager, Elasticsearch, Kibana, Filebeat, Jaeger.
+- **Observabilidad**: Prometheus, Grafana, Alertmanager, Elasticsearch, Kibana, Filebeat, Tempo.
 - **Seguridad**: Vault, Trivy Operator, Cert‑Manager.
 - **Servicio de manejo de eventos**: Redis (standalone), RabbitMQ
 - **DevOps**: GitLab, Jenkins, Nexus CE, ArgoCD, SonarQube.
@@ -65,7 +65,7 @@ graph TD
     subgraph Observabilidad
         Prometheus --> Grafana
         Elasticsearch --> Kibana
-        Jaeger
+        Tempo
     end
     subgraph Seguridad
         Vault
@@ -89,7 +89,6 @@ graph TD
     Traefik --> SonarQube
     Traefik --> Grafana
     Traefik --> Kibana
-    Traefik --> Jaeger
     Traefik --> Vault
 ```
 
@@ -128,7 +127,7 @@ k8s/
 ├── monitoring/
 │   ├── elk/                         # Elasticsearch, Kibana, Filebeat
 │   ├── prometheus-stack/            # kube-prometheus-stack
-│   └── jaeger/                      # Jaeger v2 con Elasticsearch
+│   └── tempo/                       # Grafana Tempo (modo monolítico, PVC)
 ├── security/
 │   ├── trivy/                       # Trivy Operator
 │   └── vault/                       # Vault
@@ -159,8 +158,8 @@ El orden respeta las dependencias entre componentes (base de datos, Redis, Ingre
 ### 4.2 Fase 2: Observabilidad base
 
 - **Prometheus Stack** – Consultar `monitoring/prometheus-stack/README.md`.
-- **ELK (Elasticsearch, Kibana, Filebeat)** – Consultar `monitoring/elk/README.md`.
-- **Jaeger** – Consultar `monitoring/jaeger/README.md`.
+- **ELK (Elasticsearch, Kibana, Filebeat)** – Consultar `docs/components/elk.md`.
+- **Tempo** – Consultar `docs/components/tempo.md`.
 
 ### 4.3 Fase 3: Seguridad
 
@@ -201,7 +200,7 @@ El orden respeta las dependencias entre componentes (base de datos, Redis, Ingre
 | Elasticsearch         | monitoring       | Helm chart elasticsearch-8.5.1                  | 1 réplica, recursos 100m/1.5Gi, seguridad desactivada, PVC 10Gi                                               | 
 | Kibana                | monitoring       | Helm chart kibana-8.5.1                         | createKibanaTokenJob: false, HTTP, sin TLS                                                                    | 
 | Filebeat              | monitoring       | Helm chart filebeat-8.5.1                       | DaemonSet, privilegiado, envía logs a Elasticsearch                                                           | 
-| Jaeger                | monitoring       | Helm chart jaeger-4.6.0                         | Almacenamiento en Elasticsearch, OTLP receiver, ServiceMonitor                                                | 
+| Tempo                 | monitoring       | Helm chart tempo-3.2.1 (grafana-community)      | Modo monolítico, PVC 10Gi, retención 10d, OTLP, metrics-generator → Prometheus                              | 
 | Vault                 | security         | Helm chart vault-0.32.0                         | UI habilitada, persistencia 10Gi, modo dev (sin TLS)                                                          | 
 | Trivy Operator        | security         | Helm chart trivy-operator-0.32.1                | Escaneo de vulnerabilidades, excluye kube-system, severidad HIGH/CRITICAL                                     | 
 | Redis                 | data-services    | Charts ot-helm redis-operator-0.27.0 + redis-0.16.9 (ArgoCD, wave 06) | Standalone con auth desde Vault (`redis-auth`), PVC 3Gi, recursos 100m/256Mi                        | 
@@ -223,7 +222,7 @@ El orden respeta las dependencias entre componentes (base de datos, Redis, Ingre
 Para acceder a los servicios a través de Traefik, añade la IP de Minikube al archivo /etc/hosts:
 
 ```bash
-echo "$(minikube ip) gitlab.dev.lab jenkins.dev.lab nexus.dev.lab argocd.dev.lab sonarqube.dev.lab traefik.dev.lab grafana.dev.lab prometheus.dev.lab kibana.dev.lab jaeger.dev.lab vault.dev.lab pgadmin.dev.lab rabbitmq.dev.lab redis-insight.dev.lab headlamp.dev.lab" | sudo tee -a /etc/hosts
+echo "$(minikube ip) gitlab.dev.lab jenkins.dev.lab nexus.dev.lab argocd.dev.lab sonarqube.dev.lab traefik.dev.lab grafana.dev.lab prometheus.dev.lab kibana.dev.lab vault.dev.lab pgadmin.dev.lab rabbitmq.dev.lab redis-insight.dev.lab headlamp.dev.lab" | sudo tee -a /etc/hosts
 ```
 
 ### 6.2 Tabla de servicios expuestos
@@ -238,7 +237,6 @@ echo "$(minikube ip) gitlab.dev.lab jenkins.dev.lab nexus.dev.lab argocd.dev.lab
 | Grafana | http://grafana.dev.lab | Ingress (Traefik) |
 | Prometheus | http://prometheus.dev.lab | Ingress (Traefik) |
 | Kibana | http://kibana.dev.lab | Ingress (Traefik) |
-| Jaeger | http://jaeger.dev.lab | Ingress (Traefik) |
 | Vault | http://vault.dev.lab | Ingress (Traefik) |
 | Traefik Dashboard | http://traefik.dev.lab/dashboard/ | Ingress (Traefik) con BasicAuth |
 
@@ -254,7 +252,6 @@ echo "$(minikube ip) gitlab.dev.lab jenkins.dev.lab nexus.dev.lab argocd.dev.lab
 | Grafana | admin | kubectl get secret -n monitoring prometheus-grafana -o jsonpath='{.data.admin-password}' | base64 -d |
 | Prometheus | (sin autenticación) | - |
 | Kibana | (sin autenticación) | - |
-| Jaeger | (sin autenticación) | - |
 | Vault | Root Token | kubectl exec -it vault-0 -n security -- vault operator init (ver logs) |
 | Traefik Dashboard | (BasicAuth) | Definido en el Secret traefik-dashboard-secret |
 
@@ -368,7 +365,7 @@ helm uninstall prometheus -n monitoring
 helm uninstall elasticsearch -n monitoring
 helm uninstall kibana -n monitoring
 helm uninstall filebeat -n monitoring
-helm uninstall jaeger -n monitoring
+helm uninstall tempo -n monitoring
 
 # 7. Eliminar Cert‑Manager (opcional)
 helm uninstall cert-manager -n cert-manager
@@ -387,7 +384,7 @@ kubectl delete namespace event-management monitoring security devops-tools ingre
 - [Traefik](https://doc.traefik.io/traefik/)
 - [Prometheus Operator](https://prometheus-operator.dev/)
 - [Elastic Stack on Kubernetes](https://www.elastic.co/guide/en/cloud-on-k8s/current/index.html)
-- [Jaeger Tracing](https://www.jaegertracing.io/docs/)
+- [Grafana Tempo](https://grafana.com/docs/tempo/latest/)
 - [Vault by HashiCorp](https://www.vaultproject.io/docs/)
 - [Trivy Operator](https://github.com/aquasecurity/trivy-operator)
 - [GitLab Helm Chart](https://docs.gitlab.com/charts/)

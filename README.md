@@ -22,7 +22,7 @@ Centraliza código, pipelines, artefactos, observabilidad y seguridad en un solo
 ## 🧠 Introducción
 
 **¿Cuál es el proposito de esta plataforma?**  
-Unifica en un solo clúster Kubernetes todo el ecosistema necesario para el ciclo de vida del software. Desde el primer git push hasta la traza final en Jaeger, pasando por pipelines CI/CD, análisis de calidad, artefactos, despliegue GitOps, métricas, logs y secretos – todo integrado y automatizado
+Unifica en un solo clúster Kubernetes todo el ecosistema necesario para el ciclo de vida del software. Desde el primer git push hasta la traza final en Tempo, pasando por pipelines CI/CD, análisis de calidad, artefactos, despliegue GitOps, métricas, logs y secretos – todo integrado y automatizado
 
 **¿Qué valor aporta?**  
 - 🚀 **Aceleración del despliegue** con pipelines automatizados y GitOps.
@@ -31,7 +31,7 @@ Unifica en un solo clúster Kubernetes todo el ecosistema necesario para el cicl
 
 
 **¿Para quién está pensada?**  
-Para ingenieros que quieren demostrar su capacidad para diseñar, desplegar y documentar una plataforma DevOps completa sobre Kubernetes. Para equipos que buscan una base sólida y reproducible sobre la cual construir su ecosistema de microservicios. Para mentes curiosas que disfrutan ver cómo encajan las piezas: desde un commit en GitLab hasta una traza en Jaeger, pasando por métricas en Grafana y logs en Kibana. En resumen: una vitrina técnica que también resuelve problemas reales.
+Para ingenieros que quieren demostrar su capacidad para diseñar, desplegar y documentar una plataforma DevOps completa sobre Kubernetes. Para equipos que buscan una base sólida y reproducible sobre la cual construir su ecosistema de microservicios. Para mentes curiosas que disfrutan ver cómo encajan las piezas: desde un commit en GitLab hasta una traza en Tempo, pasando por métricas en Grafana y logs en Kibana. En resumen: una vitrina técnica que también resuelve problemas reales.
 
 ---
 
@@ -52,7 +52,7 @@ graph TB
             Elasticsearch[Elasticsearch]
             Kibana[Kibana]
             Filebeat[Filebeat]
-            Jaeger[Jaeger]
+            Tempo[Tempo]
         end
 
         subgraph Namespace: security
@@ -78,7 +78,6 @@ graph TB
         %% Exposición mediante Traefik
         Traefik -->|HTTP| Grafana
         Traefik -->|HTTP| Kibana
-        Traefik -->|HTTP| Jaeger
         Traefik -->|HTTP| Vault
         Traefik -->|HTTP| GitLab
         Traefik -->|HTTP| Jenkins
@@ -95,7 +94,7 @@ graph TB
         Prometheus -->|scrape| Elasticsearch
         Prometheus -->|scrape| Kibana
         Prometheus -->|scrape| Filebeat
-        Prometheus -->|scrape| Jaeger
+        Prometheus -->|scrape| Tempo
         Prometheus -->|scrape| Vault
         Prometheus -->|scrape| Trivy
         Prometheus -->|scrape| CertManager
@@ -109,13 +108,9 @@ graph TB
         Prometheus -->|scrape| PostgreSQL
 
         %% Trazas
-        Jaeger -->|recibe trazas| GitLab
-        Jaeger -->|recibe trazas| Jenkins
-        Jaeger -->|recibe trazas| ArgoCD
-        Jaeger -->|recibe trazas| RabbitMQ
-        Jaeger -->|recibe trazas| Redis
-        Jaeger -->|recibe trazas| Vault
-        Jaeger -->|recibe trazas| Traefik
+        Tempo -->|recibe trazas| Traefik
+        Tempo -->|remote write| Prometheus
+        Grafana -->|consulta trazas| Tempo
 
         %% CI/CD y repositorios
         GitLab -->|webhook| Jenkins
@@ -156,7 +151,7 @@ graph TB
     classDef devops fill:#fce4ec,stroke:#ad1457;
 
     class Traefik ingress;
-    class Prometheus,Grafana,Elasticsearch,Kibana,Filebeat,Jaeger monitoring;
+    class Prometheus,Grafana,Elasticsearch,Kibana,Filebeat,Tempo monitoring;
     class Vault,Trivy,CertManager security;
     class PostgreSQL,RabbitMQ,Redis event;
     class GitLab,Jenkins,ArgoCD,Nexus,SonarQube devops;
@@ -174,7 +169,7 @@ graph TB
 | SonarQube                             | Análisis estático de código (calidad y seguridad).                                                                 |
 | Prometheus + Grafana                  | Recolección de métricas y dashboards de monitorización.                                                            |
 | ELK (Elasticsearch, Kibana, Filebeat) | Logging centralizado y visualización.                                                                              |
-| Jaeger                                | Trazabilidad distribuida (OTLP).                                                                                   |
+| Grafana Tempo                         | Trazabilidad distribuida (OTLP), consultada desde Grafana.                                                         |
 | Vault                                 | Gestión de secrets y control de acceso.                                                                            |
 | Trivy Operator                        | Escaneo de vulnerabilidades en imágenes y configuraciones.                                                         |
 | Cert‑Manager                          | Automatización de certificados TLS.                                                                                |
@@ -199,7 +194,6 @@ Interfaces de los principales servicios desplegados en el clúster.
 | **Traefik Dashboard**     | [Dashboard](screenshots/traefik-dashboard.png)                                                     |
 | **Alertmanager**          | [Alerts](screenshots/alertmanager-dashboard.png)                                                   |
 | **Grafana**               | [Login](screenshots/grafana-login.png) – [Home](screenshots/grafana-dashboard.png)                 |
-| **Jaeger**                | [Search](screenshots/jaeger-dashboard.png)                                                         |
 | **Prometheus**            | [Query](screenshots/prometheus-dashboard.png)                                                      |
 | **Kibana**                | [Login](screenshots/kibana-login.png) – [Home](screenshots/kibana-dashboard.png)                   |
 | **Vault**                 | [Login](screenshots/vault-login.png) – [Dashboard](screenshots/vault-dashboard.png)                |

@@ -107,7 +107,7 @@ Como Arquitecto de Plataforma DevOps Senior, tu responsabilidad es:
 | `06` … `19` | Componentes (prefijo numérico = wave) |
 | `100` … `119` | Config posterior por componente (`100-config-platform-tls`, `101-config-argocd`, … `119-config-nexus`); en `bootstrap/temp/` |
 
-Orden de componentes: `06-redis`, `07-rabbitmq`, `08-postgres`, `09-jenkins`, `10-sonarqube`, `11-nexus`, `12-gitlab`, `13-prometheus-stack`, `14-elk`, `15-jaeger`, `16-trivy`, `17-headlamp`, `18-traefik`. Ajustes recientes: `12-gitlab` (19→12) y `18-traefik` (12→18). Existe además `18-config-gitlab-pre-sync` en `temp/`.
+Orden de componentes: `06-redis`, `07-rabbitmq`, `08-postgres`, `09-jenkins`, `10-sonarqube`, `11-nexus`, `12-gitlab`, `13-prometheus-stack`, `14-tempo`, `15-elastic` (ES+Filebeat), `16-kibana`, `17-headlamp`, `18-traefik`, `20-trivy`. Ajustes recientes: `12-gitlab` (19→12), `18-traefik` (12→18), `elk` dividido en `15-elastic`+`16-kibana` y `trivy` (16→20). Existe además `18-config-gitlab-pre-sync` en `temp/`.
 
 ### Componentes desplegados con éxito
 
@@ -117,7 +117,9 @@ Orden de componentes: `06-redis`, `07-rabbitmq`, `08-postgres`, `09-jenkins`, `1
 
 ### Componentes pendientes de desplegar
 
-- `14-elk`, `15-jaeger`, `16-trivy`, `17-headlamp` (siguen en `bootstrap/temp/`).
+- `14-tempo` (manifiestos listos, sin desplegar ni validar con render), `15-elastic` (ES+Filebeat), `16-kibana`, `20-trivy`, `17-headlamp` (siguen en `bootstrap/temp/`).
+- **Decisión 30-11-2026:** Jaeger se sustituye por **Grafana Tempo** (chart `grafana-community/tempo` 3.2.1, modo monolítico, PVC 10Gi, retención 10 días, metrics-generator activo hacia Prometheus). Sin UI propia: se consulta desde Grafana. `config-jaeger` (116) pasa a `config-tempo` (114). Doc: `docs/components/tempo.md`.
+- **ELK reestructurado (30-11-2026):** `components/monitoring/elk` → `elastic/` (ES+Filebeat, wave 15) + `elastic/kibana/` (wave 16). Motivo: el Job pre-install de Kibana (hook PreSync) necesita ES ya desplegado; en una sola Application es deadlock. ES con seguridad+TLS por defecto (`createCert`, `secret.enabled`); Kibana y Filebeat usan `https://` y los Secrets generados. Claves muertas eliminadas: `clusterConfig`, `createKibanaTokenJob`, `filebeat.elasticsearchHosts`.
 - Todos los wrappers `1xx-config-*` (`temp/`) se mueven según la regla de despliegue gradual.
 
 ### Cambios y validaciones recientes
@@ -260,7 +262,7 @@ Orden de componentes: `06-redis`, `07-rabbitmq`, `08-postgres`, `09-jenkins`, `1
 - [~] **3.1 traefik** — base de IngressRoutes; desbloquea los ingress del resto. 🖥️ Hecho: dominio `traefik.dev.lab`, `api.insecure` eliminado, `components/`: `traefik-network-policy.yaml` (CNP mínima: solo salida a API server); `config/traefik/`: `traefik-ingress-from-world.yaml` (entrada 8000/8443 desde `world`/`host`/`remote-node`) y `traefik-to-argocd.yaml`; README → `docs/components/traefik.md`.
   - [ ] ☸️ Confirmar que Traefik arranca solo con el egress al API server; si no, ampliar solo lo necesario.
   - [ ] ☸️ `kustomize build --enable-helm` y validar labels/puertos reales del chart y la identidad del tráfico del LoadBalancer con Hubble.
-  - [ ] Cada nuevo `IngressRoute` añade su `config/traefik/traefik-to-<componente>.yaml`; pendientes: Jaeger 4318 (trazas) y Prometheus → Traefik 9100.
+  - [ ] Cada nuevo `IngressRoute` añade su `config/traefik/traefik-to-<componente>.yaml`; Tempo 4318 (trazas): `traefik-to-tempo.yaml` creado (sin validar en clúster); pendiente Prometheus → Traefik 9100.
   - [~] Dashboard con BasicAuth (ESO `Password` generator + `Middleware`); TLS pendiente (1.42); logs de acceso en `DEBUG` (bajar a `INFO`).
   - [x] Wrapper `config-traefik`.
 - [~] **3.2 prometheus-stack** — instala CRDs de ServiceMonitor; habilita los wrappers `config-<x>` de cert-manager, external-secrets y vault. Credencial de Grafana ya via ESO (`grafana-es.yaml` + `existingSecret`); falta seed en Vault (ver 1.6).
@@ -308,10 +310,10 @@ Orden de componentes: `06-redis`, `07-rabbitmq`, `08-postgres`, `09-jenkins`, `1
   - [x] **StorageClass corregido** (1.9): `storageClass: ""`.
   - [x] **IngressRoute service name mismatch** (B3): `name: sonarqube` (ver 1.26).
   - [x] Wrapper `config-sonarqube`.
-- [~] **3.9 elk** — Elasticsearch, Kibana, Filebeat. → red/labels/monitores **resueltos por F12** en ROADMAP-fixes.md; pendiente F12b (exporter de métricas de ES, decisión abierta).
+- [~] **3.9 elastic** — Elasticsearch + Filebeat en `components/monitoring/elastic` (wave 15); Kibana en `elastic/kibana` (wave 16) por su Job pre-install. → red/labels/monitores **resueltos por F12** en ROADMAP-fixes.md; pendiente F12b (exporter de métricas de ES, decisión abierta).
   - [x] 🖥️ `elk-network-policy.yaml` y `kibana-ingress-route.yaml` (host `kibana.dev.lab`) movidos a `config/elk/` y referenciados; README → `docs/components/elk.md`.
-  - [x] 🖥️ Red completada en `config/elk/`.
-  - [x] **Kibana HTTPS corregido** (E6): `kibana-values.yaml` usa `http://` (ES tiene `http.ssl.enabled: false`). **Filebeat YA usa HTTP correctamente — NO tocar.**
+  - [x] 🖥️ Red completada: `elasticsearch-zero-trust` + `filebeat-zero-trust` en `elastic/`; `kibana-zero-trust` (Traefik/Prometheus 5601, egress ES:9200 + API server para el token Job) en `elastic/kibana/`.
+  - [x] **Seguridad ES reactivada** (30-11-2026): `clusterConfig` era dead config; con defaults el chart usa `https`. Kibana y Filebeat corregidos a `https://` (reversa de E6).
   - [x] **Kibana IngressRoute service name mismatch** (B2): `name: kibana` (ver 1.26).
   - [ ] ☸️ Validar labels reales de pods (el chart de Elastic usa `app: <nombre>`; las políticas usan `app.kubernetes.io/name`) y puertos (5066 de Filebeat sin Service). → 🖥️ labels/puertos corregidos por F12; queda la validación ☸️.
   - [ ] ☸️ Elasticsearch no expone `_prometheus/metrics` sin plugin/exporter; revisar.

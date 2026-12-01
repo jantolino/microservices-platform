@@ -306,7 +306,7 @@ spec:
 
 Luego añada `pgadmin.dev.lab` a `/etc/hosts` apuntando a la IP del clúster.
 
-### 7.3 ELK y Jaeger
+### 7.3 ELK y Tempo
 
 **Logs:** PostgreSQL y pgAdmin escriben logs en stdout, que son recogidos por Filebeat y enviados a Elasticsearch. Se pueden consultar en Kibana filtrando por `kubernetes.namespace=data-services`.
 

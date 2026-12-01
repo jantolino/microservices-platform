@@ -6,9 +6,11 @@ metadata:
   labels:
     part-of: microservices-platform
 spec:
+  # Aplica al Deployment de Kibana y al Job pre-install que crea el token de ES:
+  # ambos llevan app: kibana (label real del chart elastic 8.5.1)
   endpointSelector:
     matchLabels:
-      app: kibana              # ← label real del chart elastic 8.5.1
+      app: kibana
   ingress:
     # Traefik: UI 5601
     - fromEndpoints:
@@ -29,7 +31,7 @@ spec:
             - port: "5601"
               protocol: TCP
   egress:
-    # Elasticsearch 9200
+    # Elasticsearch 9200 (HTTPS)
     - toEndpoints:
         - matchLabels:
             app: elasticsearch-master   # ← label real del chart
@@ -37,38 +39,7 @@ spec:
         - ports:
             - port: "9200"
               protocol: TCP
----
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: filebeat-zero-trust
-  namespace: monitoring
-  labels:
-    part-of: microservices-platform
-spec:
-  endpointSelector:
-    matchLabels:
-      app: filebeat              # ← label real del chart
-  ingress:
-    # Prometheus: estadísticas 5066
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: monitoring
-            app.kubernetes.io/name: prometheus
-      toPorts:
-        - ports:
-            - port: "5066"
-              protocol: TCP
-  egress:
-    # Elasticsearch 9200
-    - toEndpoints:
-        - matchLabels:
-            app: elasticsearch-master
-      toPorts:
-        - ports:
-            - port: "9200"
-              protocol: TCP
-    # API server: metadatos de Kubernetes (autodiscovery) — fix 3.9 del informe
+    # API server: el Job pre-install escribe el Secret kibana-kibana-es-token
     - toEntities:
         - kube-apiserver
       toPorts:

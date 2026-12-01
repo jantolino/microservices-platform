@@ -20,7 +20,7 @@ prometheus:
     #
     # Convención del proyecto: el sizing vive con el componente. En foundation solo se
     # ajusta la ResourceQuota (techo agregado del namespace).
-    # Claves validadas contra kube-prometheus-stack 84.5.0.
+    # Claves validadas contra kube-prometheus-stack 94.3.0.
     resources:
       requests:
         cpu: 200m
@@ -35,6 +35,9 @@ prometheus:
     # Selección explícita de ServiceMonitors (1.8): con selector nil + false,
     # Prometheus selecciona TODOS los SM (centralizados en config/<x>/ y etiquetados release: prometheus)
     serviceMonitorSelectorNilUsesHelmValues: false
+
+    # Receptor de remote write: el metrics-generator de Tempo envía métricas RED y service graph
+    enableRemoteWriteReceiver: true
 
     # Persistencia: Vital para no perder tus gráficas y datos al reiniciar pods
     storageSpec:

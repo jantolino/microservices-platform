@@ -34,14 +34,15 @@ Todos los hosts siguen el patrón `<componente>.dev.lab` (wildcard `*.dev.lab`).
 | externo | Traefik | 8000, 8443 | `traefik-network-policy.yaml` |
 | Traefik | API server | 443, 6443, 8443 | `traefik-network-policy.yaml` |
 | Traefik | `argocd-server` | 8080 | `config/traefik/traefik-to-argocd.yaml` |
+| Traefik | `tempo` | 4318 | `config/traefik/traefik-to-tempo.yaml` |
 
-Pendientes (se añaden con cada componente): Traefik → Jaeger 4318 (trazas OTLP), Prometheus → Traefik 9100 (métricas), Traefik → cada backend.
+Pendientes (se añaden con cada componente): Prometheus → Traefik 9100 (métricas), Traefik → cada backend.
 
 ## Observabilidad
 
 - **Logs de acceso:** JSON, nivel `DEBUG` (ajustar a `INFO` cuando la plataforma esté estable).
 - **Métricas:** Prometheus, puerto 9100, con etiquetas por entrypoint. El `ServiceMonitor` está en `config/traefik/`.
-- **Trazas:** OTLP HTTP hacia `http://jaeger.monitoring.svc.cluster.local:4318/v1/traces`.
+- **Trazas:** OTLP HTTP hacia `http://tempo.monitoring.svc.cluster.local:4318/v1/traces`.
 
 ## Gateway API
 
