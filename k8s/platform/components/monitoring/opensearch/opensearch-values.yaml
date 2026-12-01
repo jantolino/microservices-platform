@@ -7,44 +7,39 @@ labels:
 # Un solo nodo: fuerza replicas=1 y discovery.type=single-node (evita bootstrap checks)
 singleNode: true
 
-# Plugin de seguridad ACTIVADO: TLS en REST 9200 + transport 9300 con cert de
-# platform-ca-issuer (cert-manager). Credenciales por ESO desde Vault
-# (secret/data/platform/monitoring/opensearch). Sin credenciales en git.
+# Plugin de seguridad ACTIVADO con los certificados DEMO que instala la imagen en el primer
+# arranque (HTTPS autofirmado, sin depender de cert-manager ni de config/platform-tls).
+# Credenciales por ESO desde Vault (secret/data/platform/monitoring/opensearch).
+# FASE 2 (tras aplicar config/platform-tls y config/opensearch -> Secret opensearch-node-tls):
+# sustituir los demo por los de la CA de la plataforma anadiendo aqui:
+#   secretMounts:
+#     - name: opensearch-node-tls
+#       secretName: opensearch-node-tls
+#       path: /usr/share/opensearch/config/certs
+#       defaultMode: 0644
+#   config:
+#     opensearch.yml: |
+#       cluster.name: opensearch-cluster
+#       network.host: 0.0.0.0
+#       plugins.security.ssl.transport.pemcert_filepath: certs/tls.crt
+#       plugins.security.ssl.transport.pemkey_filepath: certs/tls.key
+#       plugins.security.ssl.transport.pemtrustedcas_filepath: certs/ca.crt
+#       plugins.security.ssl.transport.enforce_hostname_validation: false
+#       plugins.security.ssl.http.enabled: true
+#       plugins.security.ssl.http.pemcert_filepath: certs/tls.crt
+#       plugins.security.ssl.http.pemkey_filepath: certs/tls.key
+#       plugins.security.ssl.http.pemtrustedcas_filepath: certs/ca.crt
+#       plugins.security.allow_default_init_securityindex: true
 protocol: https
-
-# Cert del nodo (REST + transport): Certificate opensearch-node-tls (mismo directorio)
-secretMounts:
-  - name: opensearch-node-tls
-    secretName: opensearch-node-tls
-    path: /usr/share/opensearch/config/certs
-    defaultMode: 0644
 
 # Password inicial de admin desde Vault (patrón grafana-es). OpenSearch >= 2.12 la exige
 # en el primer arranque y sustituye al usuario admin de la config por defecto de la imagen.
-# El resto de la configuración de seguridad es la estándar del plugin (securityConfig por
-# defecto del chart), no hace falta gestionarla.
 extraEnvs:
   - name: OPENSEARCH_INITIAL_ADMIN_PASSWORD
     valueFrom:
       secretKeyRef:
         name: opensearch-credentials
         key: admin-password
-
-# allow_default_init_securityindex: bootstrap del índice de seguridad desde los ficheros
-# por defecto en el primer arranque (rotaciones posteriores: securityadmin.sh o API)
-config:
-  opensearch.yml: |
-    cluster.name: opensearch-cluster
-    network.host: 0.0.0.0
-    plugins.security.ssl.transport.pemcert_filepath: certs/tls.crt
-    plugins.security.ssl.transport.pemkey_filepath: certs/tls.key
-    plugins.security.ssl.transport.pemtrustedcas_filepath: certs/ca.crt
-    plugins.security.ssl.transport.enforce_hostname_validation: false
-    plugins.security.ssl.http.enabled: true
-    plugins.security.ssl.http.pemcert_filepath: certs/tls.crt
-    plugins.security.ssl.http.pemkey_filepath: certs/tls.key
-    plugins.security.ssl.http.pemtrustedcas_filepath: certs/ca.crt
-    plugins.security.allow_default_init_securityindex: true
 
 # Heap 512m: la mitad del limit de memoria (regla Elasticsearch/OpenSearch)
 opensearchJavaOpts: "-Xms512m -Xmx512m"

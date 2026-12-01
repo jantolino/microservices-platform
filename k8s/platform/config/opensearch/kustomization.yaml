@@ -3,3 +3,4 @@ kind: Kustomization
 
 resources:
   - opensearch-dashboards-ingress-route.yaml
+  - opensearch-tls.yaml

@@ -40,18 +40,11 @@ env:
         name: fluent-bit-opensearch-credentials
         key: password
 
-# CA de la plataforma para verificar el TLS de OpenSearch (Certificate opensearch-node-tls)
-extraVolumes:
-  - name: opensearch-ca
-    secret:
-      secretName: opensearch-node-tls
-extraVolumeMounts:
-  - name: opensearch-ca
-    mountPath: /fluent-bit/etc/certs
-    readOnly: true
-
 # Pipeline: inputs/filters por defecto del chart (tail CRI + metadatos k8s) -> OpenSearch.
 # HTTPS + basic auth (plugin de seguridad activado en opensearch-values.yaml).
+# FASE 1: cert demo de OpenSearch -> tls.verify false.
+# FASE 2: anadir extraVolumes (secret opensearch-node-tls) + extraVolumeMounts en
+# /fluent-bit/etc/certs, y usar tls.verify "true" + tls.ca /fluent-bit/etc/certs/ca.crt
 config:
   pipeline:
     outputs:
@@ -66,8 +59,7 @@ config:
         http_user: "${OPENSEARCH_USER}"
         http_passwd: "${OPENSEARCH_PASSWORD}"
         tls: "true"
-        tls.verify: "true"
-        tls.ca: /fluent-bit/etc/certs/ca.crt
+        tls.verify: "false"
         suppress_type_name: "true"
         replace_dots: "true"
         retry_limit: "false"

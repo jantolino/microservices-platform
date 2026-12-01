@@ -8,6 +8,10 @@ labels:
 
 # OpenSearch con plugin de seguridad (ver opensearch-values.yaml): HTTPS + basic auth.
 # Credenciales por ESO desde Vault (secret opensearch-credentials, patrón grafana-es).
+# FASE 1: cert demo de OpenSearch (autofirmado) -> verificationMode none.
+# FASE 2: montar ca.crt del Secret opensearch-node-tls (secretMounts, path
+# /usr/share/dashboards/certs) y sustituir verificationMode por
+# opensearch.ssl.certificateAuthorities: ["/usr/share/dashboards/certs/ca.crt"]
 opensearchHosts: "https://opensearch-cluster-master:9200"
 
 extraEnvs:
@@ -22,16 +26,10 @@ extraEnvs:
         name: opensearch-credentials
         key: admin-password
 
-# CA de la plataforma para verificar el TLS de OpenSearch (Certificate opensearch-node-tls)
-secretMounts:
-  - name: opensearch-ca
-    secretName: opensearch-node-tls
-    path: /usr/share/dashboards/certs
-
 config:
   opensearch_dashboards.yml: |
     opensearch.requestHeadersWhitelist: ["authorization", "securitytenant"]
-    opensearch.ssl.certificateAuthorities: ["/usr/share/dashboards/certs/ca.crt"]
+    opensearch.ssl.verificationMode: none
 
 # Sizing explícito (regla del proyecto: siempre limits, la LimitRange no es suficiente)
 resources:
