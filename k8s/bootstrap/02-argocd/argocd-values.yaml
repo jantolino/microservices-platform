@@ -47,14 +47,17 @@ controller:
       cpu: 250m
       memory: 768Mi
 
-repo-server:
+repoServer:
+  env:
+    - name: ARGOCD_EXEC_TIMEOUT
+      value: "180s"
   resources:
     requests:
-      cpu: 80m
-      memory: 192Mi
+      cpu: 100m
+      memory: 256Mi
     limits:
-      cpu: 200m
-      memory: 384Mi
+      cpu: 500m
+      memory: 512Mi
 
 # Si no necesitas notificaciones, también podemos desactivarlas
 notifications:
