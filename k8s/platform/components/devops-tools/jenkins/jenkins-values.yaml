@@ -1,5 +1,5 @@
 # jenkins-sonarqube-values.yaml
-# Configuración para Jenkins con Helm chart (versión 5.9.12)
+# Configuración para Jenkins con Helm chart (versión 5.14.8)
 
 # Configuración del controlador (Jenkins master)
 controller:
@@ -15,7 +15,7 @@ controller:
   image:
     registry: docker.io
     repository: jenkins/jenkins
-    tag: "2.555.1-jdk21"   # appVersion del chart 5.9.18; imagen testeada por el chart (Chart.yaml artifacthub.io/images)
+    tag: "2.580.3-jdk25"   # appVersion del chart 5.14.8; imagen testeada por el chart (Chart.yaml artifacthub.io/images)
     pullPolicy: IfNotPresent
 
   # Recursos (CPU y memoria)
@@ -126,7 +126,7 @@ agent:
   image:
     registry: docker.io
     repository: jenkins/inbound-agent
-    tag: "3355.v388858a_47b_33-19"   # default del chart 5.9.18 (agent.image.tag)
+    tag: "3396.ve02b_5cde31b_2-5-jdk25"   # default del chart 5.14.8 (agent.image.tag, artifacthub.io/images)
     pullPolicy: IfNotPresent
   resources:
     requests:

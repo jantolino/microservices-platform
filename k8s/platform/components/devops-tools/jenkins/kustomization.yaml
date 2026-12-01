@@ -16,7 +16,7 @@ resources:
 helmCharts:
   - name: jenkins
     repo: https://charts.jenkins.io
-    version: 5.9.18
+    version: 5.14.8
     releaseName: jenkins
     namespace: devops-tools
     valuesFile: jenkins-values.yaml

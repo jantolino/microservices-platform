@@ -1,0 +1,35 @@
+# Mínimo de arranque: Mailpit no necesita egress (no reenvía correo fuera del cluster).
+# DNS ya viene de Foundation (clusterwide-dns-allowlist).
+# La entrada HTTP desde Traefik va en config/mailpit/.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mailpit-smtp-ingress
+  namespace: notifications
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mailpit
+  ingress:
+    # SMTP desde los namespaces consumidores de correo de la plataforma
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: repositories
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: devops-tools
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: microservices
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "25"
+              protocol: TCP
+  # Sin reglas egress: es un catch-all, no reenvía a ningún SMTP externo.
+  # Al declarar Egress en policyTypes sin reglas, todo el egress queda denegado
+  # (excepto DNS, permitido por la política clusterwide de Foundation).
+  policyTypes:
+    - Ingress
+    - Egress

@@ -15,7 +15,7 @@ resources:
 helmCharts:
   - name: vault-config-operator
     repo: https://redhat-cop.github.io/vault-config-operator
-    version: 0.8.49
+    version: 1.0.7
     releaseName: vault-config-operator
     namespace: secrets-manager
     valuesFile: values.yaml

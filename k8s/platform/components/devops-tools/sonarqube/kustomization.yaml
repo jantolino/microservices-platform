@@ -16,7 +16,7 @@ resources:
 helmCharts:
   - name: sonarqube
     repo: https://SonarSource.github.io/helm-chart-sonarqube
-    version: 2026.2.1
+    version: 2026.5.1008
     releaseName: sonarqube
     namespace: devops-tools
     valuesFile: sonarqube-values.yaml

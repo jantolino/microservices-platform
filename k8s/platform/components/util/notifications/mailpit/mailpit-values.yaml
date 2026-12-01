@@ -1,0 +1,43 @@
+# Configuración de Mailpit (chart jouve/mailpit 0.39.2)
+# Servidor SMTP catch-all para desarrollo: captura todo el correo saliente
+# de la plataforma y lo muestra en su UI web. No entrega nada fuera del cluster.
+
+# Nombre estable de los Services: mailpit-http (UI) y mailpit-smtp
+# (referenciados por el IngressRoute en config/mailpit/ y por los consumidores)
+fullnameOverride: mailpit
+
+podLabels:
+  part-of: microservices-platform
+
+# SMTP: los consumidores (GitLab, Jenkins, SonarQube, microservicios) apuntan a
+#   mailpit-smtp.notifications.svc.cluster.local:25
+service:
+  smtp:
+    type: ClusterIP
+    port: 25
+  http:
+    type: ClusterIP
+    port: 8025
+
+# Retención: conservar los últimos 500 mensajes (default upstream), 30 días máx.
+extraEnvVars:
+  - name: MP_MAX_MESSAGES
+    value: "500"
+  - name: MP_MAX_AGE
+    value: "720h"
+
+resources:
+  requests:
+    cpu: "20m"
+    memory: "32Mi"
+  limits:
+    cpu: "200m"
+    memory: "256Mi"
+
+# Persistencia desactivada: es un inbox de pruebas, los mensajes son efímeros.
+persistence:
+  enabled: false
+
+# El Ingress se gestiona con Traefik IngressRoute en config/mailpit/
+ingress:
+  enabled: false

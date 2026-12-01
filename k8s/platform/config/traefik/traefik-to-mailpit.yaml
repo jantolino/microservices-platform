@@ -1,0 +1,22 @@
+# Salida de Traefik hacia Mailpit (IngressRoute mailpit-ui-route).
+# La entrada correspondiente está en k8s/platform/config/mailpit/mailpit-network-policy.yaml.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: traefik-to-mailpit
+  namespace: networking
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: notifications
+            app.kubernetes.io/name: mailpit
+      toPorts:
+        - ports:
+            - port: "8025"
+              protocol: TCP

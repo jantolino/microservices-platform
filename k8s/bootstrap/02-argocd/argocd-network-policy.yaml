@@ -179,6 +179,7 @@ spec:
               - matchName: ot-container-kit.github.io
               - matchName: stevehipwell.github.io
               - matchName: steve.hipwell.xyz
+              - matchName: jouve.github.io
     # Allowlist externa (1.2f): GitHub + repos Helm de k8s/platform/components/*/kustomization.yaml
     - toFQDNs:
         - matchName: github.com
@@ -207,6 +208,7 @@ spec:
         - matchName: ot-container-kit.github.io
         - matchName: stevehipwell.github.io
         - matchName: steve.hipwell.xyz
+        - matchName: jouve.github.io
       toPorts:
         - ports:
             - port: "443"

@@ -12,7 +12,7 @@ labels:
 helmCharts:
   - name: gitlab
     repo: https://charts.gitlab.io
-    version: 9.11.2
+    version: 10.6.3
     releaseName: gitlab
     namespace: repositories
     valuesFile: gitlab-values.yaml
