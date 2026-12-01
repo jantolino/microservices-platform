@@ -39,6 +39,7 @@ NAMESPACES=(
     "microservices"
     "monitoring"
     "networking"
+    "notifications"
     "repositories"
     "security"
     "secrets-manager"
@@ -51,7 +52,7 @@ STORAGE_CLASSES=("local-default" "nfs")
 CLUSTERWIDE_POLICIES=("dns-allowlist-clusterwide" "coredns-ingress-protection")
 
 # Nombres de ClusterRoles, ClusterRoleBindings y Webhooks creados por bootstrap.sh y las apps de ArgoCD
-CLUSTER_PATTERN="argocd|cert-manager|external-secrets|externalsecret|secretstore|vault|redis|cnpg|cloudnative-pg|rabbitmq|traefik|prometheus|trivy|tempo|headlamp|kibana|filebeat|elasticsearch|pgadmin|gitlab|jenkins|nexus|sonarqube"
+CLUSTER_PATTERN="argocd|cert-manager|external-secrets|externalsecret|secretstore|vault|redis|cnpg|cloudnative-pg|rabbitmq|traefik|prometheus|trivy|tempo|headlamp|opensearch|fluent-bit|mailpit|pgadmin|gitlab|jenkins|nexus|sonarqube"
 
 # Grupos de API de los CRDs instalados (ArgoCD, cert-manager, ESO, VCO, Redis Operator, CNPG, RabbitMQ, Traefik, Prometheus, Trivy)
 CRD_GROUP_PATTERN="argoproj\.io$|cert-manager\.io$|external-secrets\.io$|redhatcop\.redhat\.io$|opstreelabs\.in$|cnpg\.io$|rabbitmq\.com$|traefik\.io$|traefik\.containo\.us$|monitoring\.coreos\.com$|aquasecurity\.github\.io$"

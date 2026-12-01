@@ -27,9 +27,18 @@ spec:
         - ports:
             - port: "25"
               protocol: TCP
-  # Sin reglas egress: es un catch-all, no reenvía a ningún SMTP externo.
-  # Al declarar Egress en policyTypes sin reglas, todo el egress queda denegado
-  # (excepto DNS, permitido por la política clusterwide de Foundation).
-  policyTypes:
-    - Ingress
-    - Egress
+  # Egress mínimo: solo DNS. En Cilium, la presencia de al menos una regla
+  # egress activa el default-deny para todo lo demás (es un catch-all:
+  # no reenvía a ningún SMTP externo ni necesita nada más).
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "**.cluster.local"

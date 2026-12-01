@@ -1,6 +1,17 @@
 commonLabels:
   part-of: microservices-platform
 
+# Recursos del contenedor del OPERATOR (sin esto el LimitRange inyecta
+# su default de 500m/1Gi y el pod excede la quota del namespace security).
+# Uso real en reposo: ~10-20m CPU / ~60-100Mi.
+resources:
+  requests:
+    cpu: "50m"
+    memory: "64Mi"
+  limits:
+    cpu: "200m"
+    memory: "256Mi"
+
 operator:
   # Escaneamos casi todo, excepto el core intocable
   excludeNamespaces: "kube-system,kube-public"

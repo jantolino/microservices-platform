@@ -11,6 +11,7 @@ labels:
 
 resources:
   - headlamp-network-policy.yaml
+  - headlamp-viewer-rbac.yaml
 
 helmCharts:
   - name: headlamp
