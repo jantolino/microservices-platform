@@ -1,0 +1,43 @@
+# Valores validados contra opensearch-project/opensearch-dashboards 3.10.0 (Dashboards 3.10.0).
+# Service del chart: opensearch-dashboards:5601 (fullname = releaseName).
+# Sin Job pre-install (a diferencia de kibana 8.5.1): despliegue en una sola Application.
+replicaCount: 1
+
+labels:
+  part-of: microservices-platform
+
+# OpenSearch con plugin de seguridad (ver opensearch-values.yaml): HTTPS + basic auth.
+# Credenciales por ESO desde Vault (secret opensearch-credentials, patrón grafana-es).
+opensearchHosts: "https://opensearch-cluster-master:9200"
+
+extraEnvs:
+  - name: OPENSEARCH_USERNAME
+    valueFrom:
+      secretKeyRef:
+        name: opensearch-credentials
+        key: admin-username
+  - name: OPENSEARCH_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: opensearch-credentials
+        key: admin-password
+
+# CA de la plataforma para verificar el TLS de OpenSearch (Certificate opensearch-node-tls)
+secretMounts:
+  - name: opensearch-ca
+    secretName: opensearch-node-tls
+    path: /usr/share/dashboards/certs
+
+config:
+  opensearch_dashboards.yml: |
+    opensearch.requestHeadersWhitelist: ["authorization", "securitytenant"]
+    opensearch.ssl.certificateAuthorities: ["/usr/share/dashboards/certs/ca.crt"]
+
+# Sizing explícito (regla del proyecto: siempre limits, la LimitRange no es suficiente)
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 300m
+    memory: 512Mi

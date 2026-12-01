@@ -82,7 +82,7 @@ spec:
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
-            app: elasticsearch-master
+            app.kubernetes.io/name: opensearch
       toPorts:
         - ports:
             - port: "9200"
@@ -90,7 +90,7 @@ spec:
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
-            app: kibana
+            app.kubernetes.io/name: opensearch-dashboards
       toPorts:
         - ports:
             - port: "5601"
@@ -98,10 +98,10 @@ spec:
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
-            app: filebeat
+            app.kubernetes.io/name: fluent-bit-collector
       toPorts:
         - ports:
-            - port: "5066"
+            - port: "2020"
               protocol: TCP
     - toEndpoints:
         - matchLabels:

@@ -1,0 +1,34 @@
+# TLS del nodo OpenSearch (REST 9200 + transport 9300) firmado por la CA de la plataforma.
+# Emitido por cert-manager (platform-ca-issuer, config/platform-tls); renovación automática.
+# El Secret opensearch-node-tls se monta en OpenSearch (secretMounts) y su ca.crt sirve
+# de confianza para dashboards y fluent-bit (volúmenes en sus values).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: opensearch-node-tls
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+spec:
+  secretName: opensearch-node-tls
+  duration: 8760h # 1 año, como el wildcard de la plataforma
+  renewBefore: 720h
+  commonName: opensearch-cluster-master
+  dnsNames:
+    - opensearch-cluster-master
+    - opensearch-cluster-master.monitoring
+    - opensearch-cluster-master.monitoring.svc
+    - opensearch-cluster-master.monitoring.svc.cluster.local
+    - opensearch-cluster-master-headless
+    - opensearch-cluster-master-headless.monitoring.svc
+    - opensearch-cluster-master-headless.monitoring.svc.cluster.local
+    - localhost
+  ipAddresses:
+    - 127.0.0.1
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: platform-ca-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io

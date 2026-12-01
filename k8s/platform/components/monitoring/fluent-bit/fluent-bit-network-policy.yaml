@@ -1,0 +1,49 @@
+# Red mínima del chart fluent/fluent-bit-collector 1.2.0 (DaemonSet, releaseName fluent-bit-collector).
+# Labels de pods verificadas contra los helpers del chart (_helpers.tpl):
+#   app.kubernetes.io/name: fluent-bit-collector + app.kubernetes.io/instance: fluent-bit-collector.
+# Regla de verificación: kubectl get pod <x> -o jsonpath='{.metadata.labels}' tras el despliegue.
+# DNS lo concede la CCNP dns-allowlist-clusterwide (L7); una regla L4 aquí lo anularía.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: fluent-bit-collector-zero-trust
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: fluent-bit-collector
+      app.kubernetes.io/instance: fluent-bit-collector
+  ingress:
+    # Prometheus: scrape del ServiceMonitor (puerto http 2020, config/fluent-bit-collector/)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "2020"
+              protocol: TCP
+  egress:
+    # Filtro kubernetes: enriquecimiento de metadatos vía API server
+    # (443/6443/8443: puertos efectivos del API server en Minikube)
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "6443"
+              protocol: TCP
+            - port: "8443"
+              protocol: TCP
+    # Envío de logs a OpenSearch (HTTP 9200, sin plugin de seguridad)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: opensearch
+      toPorts:
+        - ports:
+            - port: "9200"
+              protocol: TCP

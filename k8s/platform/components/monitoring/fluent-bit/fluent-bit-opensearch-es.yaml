@@ -1,0 +1,29 @@
+# Copia app-local de las credenciales de OpenSearch para Fluent Bit (patrón gitlab-*):
+# el secret vive y muere con la Application de fluent-bit, no con la de opensearch.
+# Lab: fluent-bit se autentica con el usuario admin (config por defecto del plugin);
+# si se quiere un usuario dedicado se crea post-deploy vía Security API/Dashboards.
+# Mismo KV de Vault: secret/data/platform/monitoring/opensearch.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: fluent-bit-opensearch-credentials
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  target:
+    name: fluent-bit-opensearch-credentials
+    creationPolicy: Owner
+  data:
+    - secretKey: username
+      remoteRef:
+        key: secret/data/platform/monitoring/opensearch
+        property: admin-username
+    - secretKey: password
+      remoteRef:
+        key: secret/data/platform/monitoring/opensearch
+        property: admin-password

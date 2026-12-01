@@ -1,0 +1,73 @@
+# Valores validados contra fluent/fluent-bit-collector 1.2.0 (Fluent Bit 5.x, DaemonSet).
+# Sustituye a Filebeat (el chart oficial de Filebeat no puede escribir en OpenSearch desde 7.13).
+# El chart tail-ea /var/log/containers/*.log con parser CRI y enriquece con el filtro
+# kubernetes (API server) por defecto; aquí solo cambiamos el output.
+commonLabels:
+  part-of: microservices-platform
+
+# Servicio interno para el ServiceMonitor centralizado en config/fluent-bit-collector/
+service:
+  enabled: true
+
+# ServiceMonitor del chart desactivado: los SM se centralizan en config/<componente>/
+serviceMonitor:
+  enabled: false
+
+# Buffering en disco del host: no se pierden logs ante reinicios ni backpressure
+storage:
+  enabled: true
+
+# Sizing explícito (regla del proyecto: siempre limits)
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+# Credenciales de OpenSearch (ESO: secret fluent-bit-opensearch-credentials, patrón
+# gitlab-*: el secret vive con esta Application, no con la de opensearch)
+env:
+  - name: OPENSEARCH_USER
+    valueFrom:
+      secretKeyRef:
+        name: fluent-bit-opensearch-credentials
+        key: username
+  - name: OPENSEARCH_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: fluent-bit-opensearch-credentials
+        key: password
+
+# CA de la plataforma para verificar el TLS de OpenSearch (Certificate opensearch-node-tls)
+extraVolumes:
+  - name: opensearch-ca
+    secret:
+      secretName: opensearch-node-tls
+extraVolumeMounts:
+  - name: opensearch-ca
+    mountPath: /fluent-bit/etc/certs
+    readOnly: true
+
+# Pipeline: inputs/filters por defecto del chart (tail CRI + metadatos k8s) -> OpenSearch.
+# HTTPS + basic auth (plugin de seguridad activado en opensearch-values.yaml).
+config:
+  pipeline:
+    outputs:
+      - name: opensearch
+        alias: opensearch
+        match: "*"
+        host: opensearch-cluster-master.monitoring.svc.cluster.local
+        port: 9200
+        index: k8s-logs
+        logstash_format: "true"
+        logstash_prefix: k8s-logs
+        http_user: "${OPENSEARCH_USER}"
+        http_passwd: "${OPENSEARCH_PASSWORD}"
+        tls: "true"
+        tls.verify: "true"
+        tls.ca: /fluent-bit/etc/certs/ca.crt
+        suppress_type_name: "true"
+        replace_dots: "true"
+        retry_limit: "false"

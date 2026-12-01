@@ -1,0 +1,104 @@
+# Red mínima de los charts opensearch 3.11.0 + opensearch-dashboards 3.10.0
+# (releaseName: opensearch / opensearch-dashboards, namespace monitoring).
+# Labels de pods verificadas contra los helpers del chart (_helpers.tpl):
+#   app.kubernetes.io/name: <chart> + app.kubernetes.io/instance: <release>.
+# Regla de verificación: kubectl get pod <x> -o jsonpath='{.metadata.labels}' tras el despliegue.
+# DNS lo concede la CCNP dns-allowlist-clusterwide (L7); una regla L4 aquí lo anularía.
+# Las reglas del lado cliente (Traefik, Prometheus, Fluent Bit) viven en config/<componente>/.
+---
+# 1. OpenSearch (STS opensearch-cluster-master): solo acepta logs, consultas y scrape
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: opensearch-zero-trust
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: opensearch
+      app.kubernetes.io/instance: opensearch
+  ingress:
+    # Fluent Bit (DaemonSet collector): envío de logs
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: fluent-bit-collector
+      toPorts:
+        - ports:
+            - port: "9200"
+              protocol: TCP
+    # OpenSearch Dashboards: API de búsqueda
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: opensearch-dashboards
+      toPorts:
+        - ports:
+            - port: "9200"
+              protocol: TCP
+    # Prometheus: scrape de /_prometheus/metrics (requiere el plugin exporter, pendiente)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9200"
+              protocol: TCP
+  egress:
+    # Formación del clúster (transport 9300) y API local (9200): solo entre pods OpenSearch
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: opensearch
+      toPorts:
+        - ports:
+            - port: "9200"
+              protocol: TCP
+            - port: "9300"
+              protocol: TCP
+---
+# 2. OpenSearch Dashboards (Deployment opensearch-dashboards): UI desde Traefik
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: opensearch-dashboards-zero-trust
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: opensearch-dashboards
+      app.kubernetes.io/instance: opensearch-dashboards
+  ingress:
+    # Traefik: UI (IngressRoute opensearch-dashboards.dev.lab, config/opensearch/)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: networking
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "5601"
+              protocol: TCP
+    # Prometheus: scrape futuro (ServiceMonitor pendiente, puerto metrics 9601)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "5601"
+              protocol: TCP
+  egress:
+    # Consultas al backend OpenSearch (HTTP 9200, sin plugin de seguridad)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: opensearch
+      toPorts:
+        - ports:
+            - port: "9200"
+              protocol: TCP

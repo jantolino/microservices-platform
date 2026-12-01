@@ -273,6 +273,9 @@ seed secret/platform/databases/sonarqube   password="$(rand)"
 seed secret/platform/tools/sonarqube       monitoringPasscode="$(rand)"
 seed secret/platform/databases/nexus       password="$(rand)"
 seed secret/platform/tools/nexus           adminPassword="$(rand)"
+# OpenSearch >= 2.12 valida la password de admin (mayúscula+minúscula+dígito+especial, >= 8):
+# prefijo fijo + aleatorio para cumplir la política sin hardcodear nada.
+seed secret/platform/monitoring/opensearch admin-username=admin admin-password="Aa1!$(rand)"
 EOF
     log_success "Credenciales de componentes sembradas en Vault."
 }

@@ -15,17 +15,17 @@ metadata:
 spec:
   hard:
 
-    requests.cpu: "2000m"
-    requests.memory: "3.5Gi"
-    
+    requests.cpu: "2500m"
+    requests.memory: "4.5Gi"
+
     # --- PICOS MÁXIMOS (Burst Protection / Undercommit) ---
-    # monitoring aloja Prometheus, Grafana, ELK, Tempo - stack de observabilidad completo.
-    # Permitimos burst generoso ya que estos servicios pueden tener picos de ingesta.
-    # kube-prometheus-stack con resources explícitos suma ~1.5CPU/2.9Gi de límites;
-    # el margen cubre el surge de un rolling update (Deployments nuevos + antiguos).
-    # Tempo suma 300m/768Mi de límites; cuando llegue ELK habrá que revisar esta quota.
-    limits.cpu: "2500m"
-    limits.memory: "4.5Gi"
+    # monitoring aloja Prometheus, Grafana, OpenSearch, Dashboards, Fluent Bit y Tempo.
+    # Steady state ~1.7CPU/3.1Gi de requests y ~3.8CPU/6.3Gi de límites:
+    #   prometheus-stack ~2.0CPU/3.3Gi lim + tempo 300m/768Mi + opensearch 1CPU/1.5Gi
+    #   + dashboards 300m/512Mi + fluent-bit 200m/256Mi.
+    # El margen cubre el surge de un rolling update (STS/Deployment nuevo + antiguo).
+    limits.cpu: "5000m"
+    limits.memory: "8Gi"
 
     pods: "25"
 ---

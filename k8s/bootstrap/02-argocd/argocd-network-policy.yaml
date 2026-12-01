@@ -173,7 +173,8 @@ spec:
               - matchName: external-secrets.io
               - matchName: cloudnative-pg.github.io
               - matchName: cloudnative-pg.io
-              - matchName: helm.elastic.co
+              - matchName: opensearch-project.github.io
+              - matchName: fluent.github.io
               - matchName: helm.releases.hashicorp.com
               - matchName: ot-container-kit.github.io
               - matchName: stevehipwell.github.io
@@ -200,7 +201,8 @@ spec:
         - matchName: external-secrets.io
         - matchName: cloudnative-pg.github.io
         - matchName: cloudnative-pg.io
-        - matchName: helm.elastic.co
+        - matchName: opensearch-project.github.io
+        - matchName: fluent.github.io
         - matchName: helm.releases.hashicorp.com
         - matchName: ot-container-kit.github.io
         - matchName: stevehipwell.github.io
