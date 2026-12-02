@@ -26,6 +26,15 @@ spec:
       containers:
         - name: psql-init
           image: postgres:17-alpine   # misma major que el Cluster (version.postgresql "17")
+          # Cliente psql transitorio: sin resources el LimitRange inyecta
+          # 500m/1Gi y el job hace saltar la quota de data-services.
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              cpu: 50m
+              memory: 128Mi
           env:
             - name: PGHOST
               value: postgres-rw.data-services.svc.cluster.local

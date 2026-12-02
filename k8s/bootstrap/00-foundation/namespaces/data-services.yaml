@@ -13,13 +13,19 @@ metadata:
   name: data-services-quota
   namespace: data-services
 spec:
+  # Dimensionado contra la suma real de limits del namespace (2026-12-02):
+  #   operators (cnpg 100m + redis 200m + rabbitmq ~200m) + redis 250m +
+  #   redis-insight 150m + rabbitmq 500m + pgadmin 500m = 1900m/3760Mi
+  #   + postgres-1 (250m/512Mi) = 2150m/4272Mi en estado estacionario.
+  # Headroom: initdb de CNPG (250m/512Mi transitorio en bootstrap) y
+  # rolling-update surge de un Deployment (peor caso pgadmin +500m/1Gi).
   hard:
 
-    requests.cpu: "1000m"
-    requests.memory: "2.5Gi"
+    requests.cpu: "1200m"
+    requests.memory: "3Gi"
 
-    limits.cpu: "2000m"
-    limits.memory: "4Gi"
+    limits.cpu: "2800m"
+    limits.memory: "5.5Gi"
 
     pods: "15"
 ---
