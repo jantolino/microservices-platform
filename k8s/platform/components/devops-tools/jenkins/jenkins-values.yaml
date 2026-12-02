@@ -69,10 +69,15 @@ controller:
     # Añade una visualización gráfica de las etapas de los pipelines en la UI de Jenkins,
     # facilitando la depuración y el seguimiento.
 
-    - "configuration-as-code:2074.va_57f83f7a_10b_"
+    - "configuration-as-code:2148.v9d0c041b_a_13c"
     # Implementa Jenkins Configuration as Code (JCasC), permitiendo definir la
     # configuración de Jenkins (plugins, credenciales, jobs) en un fichero YAML.
     # Esencial para un despliegue reproducible.
+    # Versión: kubernetes/git/workflow-aggregator/credentials-binding/pipeline-stage-view/
+    # gitlab-plugin exigen casc >= 2117.vc05a en sus releases actuales — con 2074 el
+    # plugin-manager abortaba y el init container caía en CrashLoopBackOff.
+    # 2148.v9d0c041b_a_13c = fix de SECURITY-4429 (advisory 2026-11-25, lectura
+    # arbitraria de ficheros vía endpoint de validación). Evitar 2117-2147: vulnerables.
 
     # ------------------------------------------------------------
     # Plugins específicos para GitLab
