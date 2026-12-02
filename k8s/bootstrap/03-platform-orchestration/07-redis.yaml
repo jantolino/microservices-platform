@@ -9,10 +9,10 @@ metadata:
   name: redis
   namespace: argocd
   labels:
-    app.kubernetes.io/name: redis
-    app.kubernetes.io/part-of: microservices-platform
-    platform.dev/component: redis
+    platform.dev/part-of: microservices-platform
     platform.dev/sync-wave: "07"
+    platform.dev/stage: component
+    platform.dev/group: data-services
   annotations:
     argocd.argoproj.io/sync-wave: "07"
   finalizers:
