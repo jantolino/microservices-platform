@@ -24,3 +24,48 @@ spec:
               protocol: TCP
             - port: "8443"
               protocol: TCP
+---
+# Egress a internet SOLO para los scan jobs (label estable del operator,
+# verificado en docs oficiales): descarga de la DB de vulnerabilidades.
+# ghcr.io redirige las capas OCI a pkg-containers.githubusercontent.com:
+# ambos FQDNs son obligatorios o el scan muere con "connection refused".
+# Decisión ROADMAP "Salida a internet": necesidad continua e irreducible
+# (la DB envejece en horas) → allowlist permanente, nunca 0.0.0.0/0.
+# NOTA: si los scans de imágenes públicas fallan al descargar capas,
+# el log del scan job muestra la URL exacta que falló (mismo mecanismo con
+# el que se documentó el redirect de GHCR). Añadir solo los registries en
+# uso, incrementalmente (1.2e). Hubble no está desplegado en esta plataforma.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: trivy-scanjobs-egress-trivy-db
+  namespace: security
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/managed-by: trivy-operator
+  egress:
+    # 1) Permitir resolver solo estos nombres externos (el resto lo cubre
+    #    la política clusterwide de Foundation para *.cluster.local)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: ghcr.io
+              - matchName: pkg-containers.githubusercontent.com
+    # 2) Salida HTTPS solo a esos FQDNs
+    - toFQDNs:
+        - matchName: ghcr.io
+        - matchName: pkg-containers.githubusercontent.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
