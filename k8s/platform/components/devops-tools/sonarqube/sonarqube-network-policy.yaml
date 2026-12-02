@@ -1,5 +1,6 @@
 # Mínimo de arranque de SonarQube: NP nativa (ingress/egress L3-L4) + CNP
-# (DNS L7 y FQDN repo1.maven.org para el init inject-prometheus-exporter).
+# (DNS L7 para resolución cluster.local; sin egress a internet — el exporter
+# JMX que descargaba de repo1.maven.org se eliminó por innecesario).
 # UI (Traefik), métricas (Prometheus), egress a Postgres y webhooks de
 # quality gate hacia Jenkins.
 apiVersion: networking.k8s.io/v1
@@ -55,10 +56,9 @@ spec:
       ports:
         - port: 8080
 ---
-# Egress que una NP nativa no puede expresar: el init container
-# inject-prometheus-exporter descarga el JAR desde Maven Central (host fijo).
-# El bloque DNS repite **.cluster.local para no anular el filtro L7 de la
-# CCNP dns-allowlist-clusterwide.
+# DNS L7 que una NP nativa no puede expresar. El bloque repite
+# **.cluster.local para no anular el filtro L7 de la CCNP
+# dns-allowlist-clusterwide.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -83,10 +83,3 @@ spec:
           rules:
             dns:
               - matchPattern: "**.cluster.local"
-              - matchName: repo1.maven.org
-    - toFQDNs:
-        - matchName: repo1.maven.org
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: TCP

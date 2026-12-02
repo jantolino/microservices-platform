@@ -39,9 +39,14 @@ jdbcOverwrite:
   jdbcSecretName: sonarqube-jdbc
   jdbcSecretPasswordKey: sonarqube-password
 
-# Activar el exportador de métricas para Prometheus
+# prometheusExporter DESHABILITADO (2026-12-02): su init container
+# inject-prometheus-exporter descarga jmx_prometheus_javaagent.jar de Maven
+# Central en CADA arranque del pod -> CrashLoopBackOff bajo egress zero-trust.
+# Además era inútil: el exporter JMX expone en su propio puerto y nada lo
+# scrapea — el ServiceMonitor usa el endpoint nativo /api/prometheus/metrics
+# del propio SonarQube (puerto 9000). Necesidad eliminable -> cero egress.
 prometheusExporter:
-  enabled: true
+  enabled: false
 
 # Desactivar los tests (no necesarios en desarrollo)
 tests:
