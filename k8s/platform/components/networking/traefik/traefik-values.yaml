@@ -12,12 +12,15 @@ ingressRoute:
   dashboard:
     enabled: false
 
-# Observabilidad
-logs:
-  access:
-    enabled: true
-    level: DEBUG
-    format: json
+# Observabilidad — chart v43: la key raíz 'logs' ya no existe; se divide en
+# 'log' (general, aquí vive level) y 'accessLog' (no tiene level: el antiguo
+# access.level DEBUG era inválido y el chart lo ignoraba en silencio).
+log:
+  level: DEBUG
+  format: json
+accessLog:
+  enabled: true
+  format: json
 
 # Metrics
 metrics:
@@ -59,5 +62,8 @@ ports:
           permanent: true
 
 # Configuración del servicio para Minikube
+# Chart v40+: service.type se eliminó — el spec del Service usa sintaxis
+# nativa de Kubernetes bajo service.spec (schema estricto desde v43).
 service:
-  type: LoadBalancer
+  spec:
+    type: LoadBalancer
