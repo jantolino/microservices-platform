@@ -25,6 +25,45 @@ spec:
             - port: "8443"
               protocol: TCP
 ---
+# Egress a internet para el OPERADOR (no scan jobs): descarga el bundle de
+# políticas built-in de misconfiguración (trivy-checks, artifact OCI) desde
+# mirror.gcr.io en el arranque y en cada reconciliación de config-audit.
+# Sin esto el operador crashloopea: "failed to download built-in policies"
+# (DNS bloqueado) -> "no compliance commands found" -> BackOff del contenedor.
+# Misma categoría ROADMAP que la DB de los scan jobs: necesidad continua e
+# irreducible -> allowlist permanente mínima.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: trivy-operator-egress-policy-bundle
+  namespace: security
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: trivy-operator
+  egress:
+    # 1) Permitir resolver solo este nombre externo
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: mirror.gcr.io
+    # 2) Salida HTTPS solo a ese FQDN
+    - toFQDNs:
+        - matchName: mirror.gcr.io
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+---
 # Egress a internet SOLO para los scan jobs (label estable del operator,
 # verificado en docs oficiales): descarga de la DB de vulnerabilidades.
 # ghcr.io redirige las capas OCI a pkg-containers.githubusercontent.com:
