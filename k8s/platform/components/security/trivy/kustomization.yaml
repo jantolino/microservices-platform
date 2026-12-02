@@ -9,6 +9,9 @@ labels:
       platform.dev/component: trivy
     includeSelectors: false
 
+resources:
+  - trivy-network-policy.yaml
+
 helmCharts:
   - name: trivy-operator
     repo: https://aquasecurity.github.io/helm-charts

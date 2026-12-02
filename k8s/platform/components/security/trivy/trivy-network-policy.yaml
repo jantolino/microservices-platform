@@ -1,0 +1,26 @@
+# Mínimo de arranque: Trivy Operator necesita hablar con el API server
+# (watch de recursos en todos los namespaces + escribir reports CRDs).
+# DNS ya viene de Foundation (allowlist clusterwide).
+# La entrada de Prometheus para métricas va en config/trivy/.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: trivy-operator-egress-apiserver
+  namespace: security
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: trivy-operator
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "6443"
+              protocol: TCP
+            - port: "8443"
+              protocol: TCP
