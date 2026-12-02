@@ -18,12 +18,16 @@ global:
   # configureCertmanager tiene default true -> el chart renderiza el subchart
   # certmanager-issuer (Issuer ACME de Let's Encrypt) y helm template aborta
   # con "You must provide an email". La plataforma no usa ni Gateway API ni
-  # LE (routing = Traefik IngressRoute directo al Service; TLS = CA propia):
-  # ambos flags apagados. En chart <10.5 el issuer sobrevivía a enabled:false,
-  # por eso van los dos.
+  # LE (routing = Traefik IngressRoute directo al Service; TLS = CA propia).
+  # Además la dependencia envoy-gateway tiene condición PROPIA separada
+  # (global.gatewayApi.installEnvoy, default true — ver Chart.yaml 10.x):
+  # sin este flag se despliega igualmente y su job certgen intenta crear
+  # secrets vía API server -> i/o timeout bajo netpols zero-trust.
+  # En chart <10.5 el issuer sobrevivía a enabled:false, por eso van los tres.
   gatewayApi:
     enabled: false
     configureCertmanager: false
+    installEnvoy: false
 
   ingress:
     configureCertmanager: false
