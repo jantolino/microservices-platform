@@ -1,67 +1,62 @@
 # Ingress de consumidores EXTERNOS del Cluster PostgreSQL: GitLab, SonarQube,
 # Nexus y Prometheus (métricas CNPG). Vive en el componente (no en config/):
 # es dependencia de arranque — sin ella los consumidores no pasan sus init
-# containers (default-deny-all dropea el SYN y cnpg-instances-bootstrap solo
+# containers (default-deny-all dropea el SYN y cnpg-instances-zero-trust solo
 # cubre operator, réplicas y clientes internos del propio kustomization).
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# CNP (estándar de la plataforma; antes era NP nativa — mismas reglas 1:1,
+# solo ingress: el egress de las instancias lo cubre cnpg-network-policy).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: postgres-zero-trust
   namespace: data-services
+  labels:
+    part-of: microservices-platform
 spec:
-  podSelector:
+  endpointSelector:
     matchLabels:
       cnpg.io/cluster: postgres
-  policyTypes:
-    - Ingress
   ingress:
     # 1. GitLab (webservice, sidekiq y el Job migrations)
     #    Esquema mixto del chart: se admite release=gitlab O instance=gitlab.
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: repositories
-          podSelector:
-            matchLabels:
-              release: gitlab
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: repositories
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/instance: gitlab
-      ports:
-        - port: 5432
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: repositories
+            release: gitlab
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: repositories
+            app.kubernetes.io/instance: gitlab
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
     # 2. SonarQube
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: devops-tools
-          podSelector:
-            matchLabels:
-              app: sonarqube
-              release: sonarqube
-      ports:
-        - port: 5432
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: devops-tools
+            app: sonarqube
+            release: sonarqube
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
     # 3. Nexus (chart stevehipwell/nexus3: name+instance+component=repository)
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: devops-tools
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: nexus3
-              app.kubernetes.io/instance: nexus3
-              app.kubernetes.io/component: repository
-      ports:
-        - port: 5432
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: devops-tools
+            app.kubernetes.io/name: nexus3
+            app.kubernetes.io/instance: nexus3
+            app.kubernetes.io/component: repository
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
     # 4. Prometheus (métricas del exporter de CNPG)
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: prometheus
-      ports:
-        - port: 9187
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9187"
+              protocol: TCP

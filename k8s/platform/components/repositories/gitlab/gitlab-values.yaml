@@ -53,8 +53,6 @@ global:
     password:
       secret: gitlab-postgres-password
       key: password
-#    password:
-#      plain: "gitlab789"
     # Opcional: ajustar si usas SSL (en desarrollo no es necesario)
     sslmode: disable
 

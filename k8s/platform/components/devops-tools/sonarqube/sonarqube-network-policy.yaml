@@ -1,68 +1,14 @@
-# Mínimo de arranque de SonarQube: NP nativa (ingress/egress L3-L4) + CNP
-# (DNS L7 para resolución cluster.local; sin egress a internet — el exporter
-# JMX que descargaba de repo1.maven.org se eliminó por innecesario).
+# Zero-trust de SonarQube: CNP única (antes NP nativa L3-L4 + CNP solo-DNS;
+# CNP expresa todo lo anterior — estándar de la plataforma).
 # UI (Traefik), métricas (Prometheus), egress a Postgres y webhooks de
-# quality gate hacia Jenkins.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: sonarqube-zero-trust
-  namespace: devops-tools
-spec:
-  podSelector:
-    matchLabels:
-      app: sonarqube
-      release: sonarqube
-  policyTypes:
-    - Ingress
-    - Egress
-  ingress:
-    # Desde Traefik
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: networking
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: traefik
-      ports:
-        - port: 9000
-    # Desde Prometheus
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: prometheus
-      ports:
-        - port: 9000
-  egress:
-    # Hacia Postgres
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: data-services
-          podSelector:
-            matchLabels:
-              cnpg.io/cluster: postgres
-      ports:
-        - port: 5432
-    # Webhooks de quality gate hacia Jenkins (mismo ns)
-    - to:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: jenkins
-      ports:
-        - port: 8080
----
-# DNS L7 que una NP nativa no puede expresar. El bloque repite
-# **.cluster.local para no anular el filtro L7 de la CCNP
-# dns-allowlist-clusterwide.
+# quality gate hacia Jenkins. Sin egress a internet — el exporter JMX que
+# descargaba de repo1.maven.org se eliminó por innecesario (métricas nativas).
+# El bloque DNS repite **.cluster.local para no anular el filtro L7 de la
+# CCNP dns-allowlist-clusterwide.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: sonarqube-egress
+  name: sonarqube-zero-trust
   namespace: devops-tools
   labels:
     part-of: microservices-platform
@@ -71,7 +17,57 @@ spec:
     matchLabels:
       app: sonarqube
       release: sonarqube
+  ingress:
+    # UI/API desde Traefik
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: networking
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
+    # Métricas desde Prometheus (/api/prometheus/metrics)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
+    # Scanner de Jenkins: el analysis push llega a sonar:9000 desde los pods
+    # donde corre el scan — agents (kubernetes plugin, lo habitual en
+    # pipelines) y controller (jobs freestyle). Refleja los egress que ya
+    # existían en jenkins-zero-trust/jenkins-agent-egress. [gap corregido]
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: jenkins
+        - matchLabels:
+            app.kubernetes.io/name: jenkins-agent
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
   egress:
+    # PostgreSQL compartido (data-services)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: data-services
+            cnpg.io/cluster: postgres
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    # Webhooks de quality gate hacia Jenkins (mismo ns)
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: jenkins
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # DNS L7 (solo cluster.local; sin egress a internet)
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system

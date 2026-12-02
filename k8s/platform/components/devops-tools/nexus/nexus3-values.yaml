@@ -46,7 +46,7 @@ tailLogs:
 
 persistence:
   enabled: true
-  storageClass: ""              # default => local-default (NUNCA NFS)
+  storageClass: ""              # default del clúster (standard en Minikube)
   size: 10Gi                    # blob store; los metadatos van a postgres compartido
   retainDeleted: true
   retainScaled: true

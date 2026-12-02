@@ -5,7 +5,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: redis-operator-bootstrap
+  name: redis-operator-zero-trust
   namespace: data-services
   labels:
     part-of: microservices-platform

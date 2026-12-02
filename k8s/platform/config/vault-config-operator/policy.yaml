@@ -9,10 +9,14 @@ spec:
     role: vault-config-operator
     serviceAccount:
       name: default
+  # Acotada al prefijo platform/ (todos los remoteRef del repo usan
+  # secret/data/platform/<categoria>/<componente> — verificado en los 18
+  # ExternalSecrets). Antes: secret/data/* exponía todo el KV a cualquiera
+  # que pudiera crear ExternalSecrets (hallazgo M-06).
   policy: |
-    path "secret/data/*" {
+    path "secret/data/platform/*" {
       capabilities = ["read"]
     }
-    path "secret/metadata/*" {
+    path "secret/metadata/platform/*" {
       capabilities = ["read", "list"]
     }

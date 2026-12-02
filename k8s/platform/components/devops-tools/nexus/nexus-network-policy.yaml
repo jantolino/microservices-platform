@@ -1,70 +1,11 @@
-# Mínimo de arranque de Nexus: NP nativa (ingress/egress L3-L4) + CNP del pod
-# (DNS L7 + upstreams de proxy repos + driver JDBC) + CNP del Job de config
-# (REST API del Service, NO kube-apiserver).
+# Zero-trust de Nexus: CNP única del pod (antes NP nativa L3-L4 + CNP de
+# egress; CNP expresa todo lo anterior — estándar de la plataforma) + CNP
+# del Job de config (endpoint distinto).
 # Selectores VERIFICADOS del chart 5.27.0 (selectorLabels del StatefulSet/Job).
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: nexus-zero-trust
-  namespace: devops-tools
-  labels:
-    part-of: microservices-platform
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: nexus3
-      app.kubernetes.io/instance: nexus3
-      app.kubernetes.io/component: repository
-  policyTypes:
-    - Ingress
-    - Egress
-  ingress:
-    # Traefik: UI + REST API (IngressRoute nexus-ui-route, config/nexus/)
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: networking
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: traefik
-      ports:
-        - port: 8081
-    # Jenkins: pull/publish de artefactos
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: jenkins
-      ports:
-        - port: 8081
-    # Job de config del chart (rotación de admin via REST API del Service)
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: nexus3
-              app.kubernetes.io/instance: nexus3
-              app.kubernetes.io/component: config-job
-      ports:
-        - port: 8081
-  egress:
-    # PostgreSQL compartido (data-services)
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: data-services
-          podSelector:
-            matchLabels:
-              cnpg.io/cluster: postgres
-      ports:
-        - port: 5432
----
-# CNP del pod Nexus: DNS L7 + allowlist de upstreams (proxy repos Maven/npm/PyPI
-# y descarga del driver JDBC org.postgresql:postgresql desde Maven Central).
-# El bloque DNS repite **.cluster.local para no anular el filtro L7 de la
-# CCNP dns-allowlist-clusterwide.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: nexus-egress-fqdn
+  name: nexus-zero-trust
   namespace: devops-tools
   labels:
     part-of: microservices-platform
@@ -74,7 +15,50 @@ spec:
       app.kubernetes.io/name: nexus3
       app.kubernetes.io/instance: nexus3
       app.kubernetes.io/component: repository
+  ingress:
+    # Traefik: UI + REST API (IngressRoute nexus-ui-route, config/nexus/)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: networking
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+    # Jenkins: pull/publish de artefactos (controller; el ingreso desde
+    # jenkins-agent se añadirá cuando existan pipelines — ver nota en
+    # jenkins-agent-network-policy.yaml)
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: jenkins
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+    # Job de config del chart (rotación de admin via REST API del Service)
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: nexus3
+            app.kubernetes.io/instance: nexus3
+            app.kubernetes.io/component: config-job
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
   egress:
+    # PostgreSQL compartido (data-services)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: data-services
+            cnpg.io/cluster: postgres
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    # DNS L7: cluster.local + upstreams de proxy repos (Maven/npm/PyPI) y
+    # descarga del driver JDBC org.postgresql:postgresql desde Maven Central.
+    # El bloque DNS repite **.cluster.local para no anular el filtro L7 de la
+    # CCNP dns-allowlist-clusterwide.
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
@@ -91,6 +75,7 @@ spec:
               - matchName: registry.npmjs.org
               - matchName: pypi.org
               - matchName: files.pythonhosted.org
+    # Allowlist FQDN de upstreams de proxy repos
     - toFQDNs:
         - matchName: repo1.maven.org
         - matchName: search.maven.org
@@ -119,6 +104,9 @@ spec:
       app.kubernetes.io/instance: nexus3
       app.kubernetes.io/component: config-job
   egress:
+    # DNS L7 obligatorio: una regla L4 sin rules.dns sobre el puerto 53 anula
+    # el filtrado L7 de la CCNP dns-allowlist-clusterwide (canal de exfiltración
+    # DNS). El job solo necesita resolver el Service nexus3 (cluster.local).
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
@@ -127,6 +115,9 @@ spec:
         - ports:
             - port: "53"
               protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "**.cluster.local"
     - toEndpoints:
         - matchLabels:
             app.kubernetes.io/name: nexus3

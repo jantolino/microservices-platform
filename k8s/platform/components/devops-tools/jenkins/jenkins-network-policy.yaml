@@ -1,92 +1,11 @@
-# Mínimo de arranque de Jenkins: NP nativa (ingress/egress L3-L4) + CNP
-# (entidad kube-apiserver y allowlist FQDN para installPlugins).
-# El bloque DNS de la CNP repite **.cluster.local para no anular el filtro
+# Zero-trust de Jenkins: CNP única (estándar de la plataforma — antes era
+# NP nativa L3-L4 + CNP para apiserver/FQDN; CNP expresa todo lo anterior).
+# El bloque DNS repite **.cluster.local para no anular el filtro
 # L7 de la CCNP dns-allowlist-clusterwide.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: jenkins-zero-trust
-  namespace: devops-tools
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: jenkins
-  policyTypes:
-    - Ingress
-    - Egress
-  ingress:
-    # 1. UI/API desde Traefik (jenkins.dev.lab)
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: networking
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: traefik
-      ports:
-        - port: 8080
-    # 2. Métricas desde Prometheus
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: prometheus
-      ports:
-        - port: 8080
-    # 3. Agentes JNLP (pods efímeros del kubernetes plugin, mismo ns)
-    - from:
-        - podSelector: {}
-      ports:
-        - port: 50000
-    # 4. Webhooks desde GitLab webservice
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: repositories
-          podSelector:
-            matchLabels:
-              release: gitlab
-              app: webservice
-      ports:
-        - port: 8080
-  egress:
-    # 1. GitLab (clone de código + notificaciones de estado)
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: repositories
-          podSelector:
-            matchLabels:
-              release: gitlab
-              app: webservice
-      ports:
-        - port: 8080
-    # 2. SonarQube (scanner / quality gate)
-    - to:
-        - podSelector:
-            matchLabels:
-              app: sonarqube
-              release: sonarqube
-      ports:
-        - port: 9000
-    # 3. Nexus (pull/publish de artefactos Maven/npm/PyPI)
-    - to:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: nexus3
-              app.kubernetes.io/instance: nexus3
-              app.kubernetes.io/component: repository
-      ports:
-        - port: 8081
----
-# Egress que una NP nativa no puede expresar: entidad kube-apiserver (el
-# plugin kubernetes crea los agent pods vía API) y FQDNs de plugins.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: jenkins-egress
+  name: jenkins-zero-trust
   namespace: devops-tools
   labels:
     part-of: microservices-platform
@@ -94,7 +13,88 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: jenkins
+  ingress:
+    # 1. UI/API desde Traefik (jenkins.dev.lab)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: networking
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # 2. Métricas desde Prometheus
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # 3. Agentes JNLP (pods efímeros del kubernetes plugin, mismo ns).
+    #    Label fijada en agent.podLabels del values — ya no hace falta
+    #    admitir a todo el namespace (m-04).
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: jenkins-agent
+      toPorts:
+        - ports:
+            - port: "50000"
+              protocol: TCP
+    # 4. Webhooks desde GitLab webservice
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: repositories
+            release: gitlab
+            app: webservice
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # 5. Webhook de quality gate desde SonarQube (/sonarqube-webhook/).
+    #    El egress sonar→jenkins:8080 ya existía en sonarqube-zero-trust,
+    #    pero este ingress nunca se admitió — sin él el webhook muere en el
+    #    default-deny y el pipeline no recibe el resultado del quality gate.
+    - fromEndpoints:
+        - matchLabels:
+            app: sonarqube
+            release: sonarqube
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
   egress:
+    # 1. GitLab (clone de código + notificaciones de estado)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: repositories
+            release: gitlab
+            app: webservice
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # 2. SonarQube (scanner / quality gate)
+    - toEndpoints:
+        - matchLabels:
+            app: sonarqube
+            release: sonarqube
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
+    # 3. Nexus (pull/publish de artefactos Maven/npm/PyPI)
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: nexus3
+            app.kubernetes.io/instance: nexus3
+            app.kubernetes.io/component: repository
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+    # 4. kube-apiserver (el plugin kubernetes crea los agent pods vía API)
     - toEntities:
         - kube-apiserver
       toPorts:
@@ -105,6 +105,7 @@ spec:
               protocol: TCP
             - port: "8443"
               protocol: TCP
+    # 5. DNS L7 (cluster.local + FQDNs de la regla siguiente)
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
@@ -123,6 +124,7 @@ spec:
               - matchName: get.jenkins.io
               - matchPattern: "*.cloudflare.jenkins.io"
               - matchName: archives.jenkins.io
+    # 6. Allowlist FQDN para installPlugins/actualizaciones
     - toFQDNs:
         - matchName: updates.jenkins.io
         - matchName: plugins.jenkins.io
@@ -135,3 +137,86 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+---
+# Egress de los pods de agente dinámicos de Jenkins (plugin kubernetes).
+# Documento separado del controller porque es un WORKLOAD DISTINTO (endpoint
+# efímero vs StatefulSet) — mismo criterio que postgres (cluster/pgadmin/
+# operador) y que nexus (pod/config-job). Sin esta política los agentes quedan
+# en default-deny total: ni siquiera pueden registrarse contra el JNLP 50000
+# del controller y todo pipeline queda colgado (hallazgo C-04 del informe).
+# Debe existir ANTES del primer pipeline: los agentes aún no existen en el
+# arranque, pero la política no selecciona nada hasta que aparezcan.
+#
+# El selector usa las labels fijadas explícitamente en agent.podLabels del
+# values (app.kubernetes.io/name=jenkins-agent) — NO las del controller.
+# DNS lo concede la CCNP dns-allowlist-clusterwide (L7); el bloque de abajo
+# repite **.cluster.local para no anular su filtro.
+#
+# NOTA lado servidor: estas reglas son el egress del agente. Para que un
+# pipeline funcione de extremo a extremo, los servicios destino deben admitir
+# el ingress desde jenkins-agent. Estado: SonarQube YA admite (scanner 9000,
+# regla en sonarqube-zero-trust); GitLab webservice y Nexus pendientes —
+# añadir cuando existan pipelines (mismo criterio que M-13 para webhooks).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: jenkins-agent-egress-zero-trust
+  namespace: devops-tools
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: jenkins-agent
+  egress:
+    # 1. Controller JNLP (registro del agente; la ingress 50000 del controller
+    #    — regla 3 de jenkins-zero-trust — admite exactamente estos pods por
+    #    la label jenkins-agent, no todo el namespace)
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: jenkins
+      toPorts:
+        - ports:
+            - port: "50000"
+              protocol: TCP
+    # 2. GitLab webservice (git clone por HTTP)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: repositories
+            release: gitlab
+            app: webservice
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # 3. SonarQube (scanner / quality gate)
+    - toEndpoints:
+        - matchLabels:
+            app: sonarqube
+            release: sonarqube
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
+    # 4. Nexus (pull/publish de artefactos)
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: nexus3
+            app.kubernetes.io/instance: nexus3
+            app.kubernetes.io/component: repository
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+    # 5. DNS cluster.local (coherente con la CCNP; sin regla L4 suelta en 53)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "**.cluster.local"

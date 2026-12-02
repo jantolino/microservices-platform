@@ -24,8 +24,11 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
       toPorts:
+        # El Service expone 25, pero targetPort=smtp (1025): Cilium filtra por
+        # el puerto del POD (endpoint), no por el del Service. Con "25" todo el
+        # correo llegaba DROPPED (hallazgo C-03 del informe de validación).
         - ports:
-            - port: "25"
+            - port: "1025"
               protocol: TCP
   # Egress mínimo: solo DNS. En Cilium, la presencia de al menos una regla
   # egress activa el default-deny para todo lo demás (es un catch-all:

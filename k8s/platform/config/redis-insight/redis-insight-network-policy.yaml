@@ -1,8 +1,10 @@
-# Redis Insight: entra solo desde Traefik (5540). El egress a Redis está en components/data-services/redis-insight/.
+# Redis Insight: entra solo desde Traefik (5540). El egress a Redis (6379) está
+# en components/data-services/redis/redis-insight-network-policy.yaml
+# (CNP redis-insight-zero-trust, aplicada con el componente).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: redis-insight
+  name: redis-insight-zero-trust
   namespace: data-services
   labels:
     part-of: microservices-platform

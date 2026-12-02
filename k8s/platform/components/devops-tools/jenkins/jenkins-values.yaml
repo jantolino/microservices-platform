@@ -128,6 +128,12 @@ sidecar:
 # Configuración del agente (opcional, se pueden usar pods dinámicos)
 agent:
   enabled: true
+  # Labels fijadas explícitamente en los pods de agente dinámicos (plugin
+  # kubernetes). La CNP jenkins-agent-egress selecciona por ellas — sin este
+  # pin el selector dependería de los defaults internos del plugin.
+  podLabels:
+    app.kubernetes.io/name: jenkins-agent
+    part-of: microservices-platform
   image:
     registry: docker.io
     repository: jenkins/inbound-agent

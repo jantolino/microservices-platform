@@ -3,7 +3,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: rabbitmq-operator-bootstrap
+  name: rabbitmq-operator-zero-trust
   namespace: data-services
   labels:
     part-of: microservices-platform
@@ -18,6 +18,18 @@ spec:
       toPorts:
         - ports:
             - port: "8081"
+              protocol: TCP
+    # Webhook de admisión (operador >= 2.23.x): el API server LLAMA al operador
+    # en 9443 para mutar/validar cada RabbitmqCluster. failurePolicy: Fail —
+    # sin esta regla ningún CR rabbitmqcluster podría crearse ni actualizarse.
+    # En minikube el tráfico del API server llega como entidad host; en clusters
+    # con API externo como kube-apiserver. Se admiten ambas.
+    - fromEntities:
+        - host
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "9443"
               protocol: TCP
   egress:
     - toEntities:
@@ -34,7 +46,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: rabbitmq-server-bootstrap
+  name: rabbitmq-server-zero-trust
   namespace: data-services
   labels:
     part-of: microservices-platform

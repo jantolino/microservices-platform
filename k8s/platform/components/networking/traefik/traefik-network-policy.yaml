@@ -4,7 +4,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: traefik-bootstrap
+  name: traefik-zero-trust
   namespace: networking
   labels:
     part-of: microservices-platform

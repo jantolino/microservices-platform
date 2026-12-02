@@ -353,7 +353,7 @@ kubectl apply -k "$FOUNDATION_PATH"
 log_success "Foundation aplicada correctamente."
 
 # Políticas de red de arranque de ArgoCD antes de instalarlo (arranca ya sellado).
-# Las de Redis las gestiona ArgoCD con el componente data-services/redis (wave 06).
+# Las de Redis las gestiona ArgoCD con el componente data-services/redis (wave 07).
 log_info "Aplicando políticas de red de arranque de ArgoCD..."
 kubectl apply -f "$ARGOCD_NETPOL"
 log_success "Políticas de red de arranque aplicadas."
