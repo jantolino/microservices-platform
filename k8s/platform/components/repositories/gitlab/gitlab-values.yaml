@@ -14,6 +14,17 @@ global:
   minio:
     enabled: false
 
+  # Chart 10.x: Gateway API es el routing path por defecto y su flag
+  # configureCertmanager tiene default true -> el chart renderiza el subchart
+  # certmanager-issuer (Issuer ACME de Let's Encrypt) y helm template aborta
+  # con "You must provide an email". La plataforma no usa ni Gateway API ni
+  # LE (routing = Traefik IngressRoute directo al Service; TLS = CA propia):
+  # ambos flags apagados. En chart <10.5 el issuer sobrevivía a enabled:false,
+  # por eso van los dos.
+  gatewayApi:
+    enabled: false
+    configureCertmanager: false
+
   ingress:
     configureCertmanager: false
     tls:
