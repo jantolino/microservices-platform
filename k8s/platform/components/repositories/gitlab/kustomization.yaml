@@ -9,6 +9,16 @@ labels:
       platform.dev/component: gitlab
     includeSelectors: false
 
+patches:
+  # Hook-delete-policy en el Job de migraciones (PreSync): permite a ArgoCD
+  # recrearlo en cada retry si Postgres aún no estaba listo al primer intento.
+  - target:
+      group: batch
+      version: v1
+      kind: Job
+      name: gitlab-migrations.*
+    path: gitlab-migrations-hook-patch.yaml
+
 helmCharts:
   - name: gitlab
     repo: https://charts.gitlab.io

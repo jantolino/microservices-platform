@@ -9,6 +9,30 @@ global:
 configs:
   cm:
     kustomize.buildOptions: --enable-helm
+    # Health check para Cluster de CloudNativePG: sin customization ArgoCD
+    # puede reportar la app postgres (wave 08) como Healthy en cuanto el CR
+    # existe, y GitLab (18)/SonarQube (16)/Nexus (15) arrancan contra una DB
+    # que aún no acepta conexiones -> sus hooks/init fallan de forma terminal.
+    # Con esto la app solo está Healthy cuando el cluster está Ready.
+    resource.customizations.health.postgresql.cnpg.io_Cluster: |
+      hs = {}
+      if obj.status ~= nil and obj.status.conditions ~= nil then
+        for _, condition in ipairs(obj.status.conditions) do
+          if condition.type == "Ready" then
+            if condition.status == "True" then
+              hs.status = "Healthy"
+              hs.message = "Cluster is ready"
+            else
+              hs.status = "Progressing"
+              hs.message = condition.message or "Cluster not ready yet"
+            end
+            return hs
+          end
+        end
+      end
+      hs.status = "Progressing"
+      hs.message = "Waiting for CNPG cluster readiness"
+      return hs
 
 # --- Configuración del Servidor de ArgoCD ---
 server:

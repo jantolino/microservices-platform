@@ -1,0 +1,11 @@
+# El Job gitlab-migrations es un hook Helm (pre-install/pre-upgrade) -> ArgoCD
+# lo ejecuta como PreSync. Si falla con Postgres aún no listo, el Job queda
+# Failed y ArgoCD NO lo recrea en los reintentos del sync (el recurso ya
+# existe): la Application queda Failed de forma permanente y los init
+# "dependencies" de webservice/sidekiq esperan migraciones que nunca llegan.
+# Con BeforeHookCreation, cada intento de sync borra y recrea el Job -> se
+# auto-recupera en cuanto la DB acepta conexiones (retry: 10 x backoff en la
+# Application gitlab, ~3 min de ventana total).
+- op: add
+  path: /metadata/annotations/argocd.argoproj.io~1hook-delete-policy
+  value: BeforeHookCreation
