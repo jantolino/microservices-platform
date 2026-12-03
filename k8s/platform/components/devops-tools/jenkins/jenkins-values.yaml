@@ -94,6 +94,23 @@ controller:
     # Proporciona pasos en pipelines para construir, publicar y gestionar imágenes
     # Docker. Se integra con el plugin de credenciales para usar registries privados.
 
+  # Descarga de plugins fijada a archives.jenkins.io (SIN mirrors).
+  # updates.jenkins.io redirige los binarios .hpi (302) a una red de mirrors
+  # externos dinámica e innumerable (osuosl.org, xmission.com, globo.tech...)
+  # que la allowlist FQDN/DNS de jenkins-zero-trust no puede cubrir: las
+  # descargas morían con UnknownHostException y el arranque quedaba colgado
+  # durante horas reintentando mirrors por cada plugin.
+  # JENKINS_UC_DOWNLOAD_URL sustituye la base de descarga del update-center:
+  # jenkins-plugin-cli construye <base>/<nombre>/<version>/<nombre>.hpi —
+  # layout que archives.jenkins.io (archivo canónico de TODAS las releases)
+  # sirve directo, sin redirect (verificado HTTP 200). Tanto archives como
+  # updates.jenkins.io (metadata UC) ya están en la allowlist de la CNP:
+  # no requiere abrir egress a internet. Solo aplica al init container
+  # (bootstrap declarativo); el plugin manager de la UI en runtime no lo usa.
+  initContainerEnv:
+    - name: JENKINS_UC_DOWNLOAD_URL
+      value: "https://archives.jenkins.io/plugins"
+
   # Configuración de probes
   healthProbes: true
   readinessProbe:
