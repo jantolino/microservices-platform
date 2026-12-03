@@ -80,6 +80,11 @@ prometheusOperator:
 # 3. Alertmanager (1 réplica: lab; cada réplica duplica el consumo de la quota)
 alertmanager:
   alertmanagerSpec:
+    # El AlertmanagerConfig (config/prometheus-stack/) vive en monitoring; con el
+    # default (OnNamespace) el operador le inyecta namespace="monitoring" y solo
+    # recibiria alertas de ese namespace. None = recibe las de toda la plataforma.
+    alertmanagerConfigMatcherStrategy:
+      type: None
     resources:
       requests:
         cpu: 100m

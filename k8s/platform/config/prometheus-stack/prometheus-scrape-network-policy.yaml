@@ -1,7 +1,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: prometheus-scrape-netpol
+  name: prometheus-scrape-zero-trust
   namespace: monitoring
   labels:
     part-of: microservices-platform
@@ -166,6 +166,15 @@ spec:
         - ports:
             - port: "9153"
               protocol: TCP
+    # Alertmanager: entrega de alertas (POST /api/v2/alerts) y scrape de sus métricas
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: alertmanager
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
     # Métricas del API server (kube-prometheus-stack)
     - toEntities:
         - kube-apiserver
@@ -185,4 +194,43 @@ spec:
             - port: "10250"
               protocol: TCP
     # DNS: lo concede la CCNP dns-allowlist-clusterwide (L7); una regla L4 aquí lo anularía
-    # Pendiente: redis (exporter), redis-insight y pgadmin no exponen /metrics hoy
+    # Pendiente: redis (exporter), redis-insight y pgadmin no exponen /metrics hoy
+---
+# Alertmanager: recibe alertas de Prometheus, sirve su UI (Traefik) y el datasource de
+# Grafana; envía correo a Mailpit (SMTP, puerto del POD 1025: el Service expone 25).
+# DNS lo concede la CCNP dns-allowlist-clusterwide (L7).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: alertmanager-zero-trust
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: alertmanager
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: grafana
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: networking
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: notifications
+            app.kubernetes.io/name: mailpit
+      toPorts:
+        - ports:
+            - port: "1025"
+              protocol: TCP

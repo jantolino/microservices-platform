@@ -1,0 +1,36 @@
+# Receiver de correo hacia Mailpit (SMTP catch-all de desarrollo, sin TLS ni auth:
+# no requiere secretos). Mailpit no entrega fuera del cluster; ver config/mailpit.
+# Requiere alertmanagerConfigMatcherStrategy.type=None en prometheus-stack-values.yaml,
+# si no el operador limita la ruta a alertas con namespace="monitoring".
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: mailpit
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+spec:
+  route:
+    receiver: mailpit
+    groupBy:
+      - alertname
+      - namespace
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 4h
+    matchers:
+      # Watchdog/InfoInhibitor son alertas "latido" que disparan siempre a proposito
+      - name: alertname
+        matchType: "!~"
+        value: "Watchdog|InfoInhibitor"
+      - name: severity
+        matchType: "=~"
+        value: "warning|critical"
+  receivers:
+    - name: mailpit
+      emailConfigs:
+        - to: devops@platform.local
+          from: alertmanager@platform.local
+          smarthost: mailpit-smtp.notifications.svc.cluster.local:25
+          requireTLS: false
+          sendResolved: true
