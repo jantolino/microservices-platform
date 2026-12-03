@@ -6,7 +6,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: mailpit-smtp-ingress
+  name: mailpit-smtp-config-zero-trust
   namespace: notifications
   labels:
     part-of: microservices-platform

@@ -1,7 +1,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: trivy-zero-trust
+  name: trivy-config-zero-trust
   namespace: security
   labels:
     part-of: microservices-platform

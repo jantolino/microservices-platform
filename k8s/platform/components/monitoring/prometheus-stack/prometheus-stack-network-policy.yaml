@@ -7,7 +7,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: prometheus-zero-trust-admission-jobs
+  name: prometheus-admission-jobs-zero-trust
   namespace: monitoring
   labels:
     part-of: microservices-platform
@@ -40,7 +40,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: prometheus-zero-trust-operator
+  name: prometheus-operator-zero-trust
   namespace: monitoring
   labels:
     part-of: microservices-platform
@@ -71,7 +71,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: prometheus-zero-trust-apiserver-clients
+  name: prometheus-apiserver-clients-zero-trust
   namespace: monitoring
   labels:
     part-of: microservices-platform

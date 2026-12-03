@@ -122,7 +122,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: jenkins-agent-egress-zero-trust
+  name: jenkins-agent-config-zero-trust
   namespace: devops-tools
   labels:
     part-of: microservices-platform

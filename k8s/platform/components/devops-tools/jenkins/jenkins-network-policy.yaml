@@ -51,21 +51,30 @@ spec:
           rules:
             dns:
               - matchPattern: "**.cluster.local"
-              # Metadata UC: update-center.json (+301 interno) y
-              # plugin-versions.json (307 a mirrors.updates — verificado curl)
+              # Metadata UC: update-center.json redirige (302) a mirrors
+              # regionales *.cloudflare.jenkins.io/dynamic-stable-<ver>/
+              # (verificado en logs del init con 2.580.3: westeurope/eastamerica
+              # .cloudflare.jenkins.io). plugin-versions.json redirige (307) a
+              # mirrors.updates.jenkins.io.
               - matchName: updates.jenkins.io
               - matchName: mirrors.updates.jenkins.io
+              # *.cloudflare.jenkins.io: wildcard ACOTADO (espejos regionales
+              # de la infra de Jenkins en Cloudflare), distinto de los mirrors
+              # terceros innumerables de get.jenkins.io. Necesario para la
+              # metadata UC de baselines dynamic-stable.
+              - matchPattern: "*.cloudflare.jenkins.io"
               # Binarios .hpi: única fuente, fijada con JENKINS_UC_DOWNLOAD_URL
               # (ver values). Podadas 2026-12-03: plugins.jenkins.io (portal
-              # web, no lo usa el CLI), mirrors.jenkins.io y *.cloudflare
-              # (no aparecen en ninguna cadena de redirect) y get.jenkins.io
-              # (primer hop del flujo de mirrors que el pin ya no usa).
+              # web, no lo usa el CLI), mirrors.jenkins.io (no aparece en la
+              # cadena verificada) y get.jenkins.io (primer hop del flujo de
+              # mirrors que el pin ya no usa).
               - matchName: archives.jenkins.io
-    # 3. Allowlist FQDN para installPlugins/actualizaciones: solo los 3
-    #    hosts del flujo verificado (misma poda que el bloque DNS de arriba).
+    # 3. Allowlist FQDN para installPlugins/actualizaciones: los hosts del
+    #    flujo verificado (misma lista que el bloque DNS de arriba).
     - toFQDNs:
         - matchName: updates.jenkins.io
         - matchName: mirrors.updates.jenkins.io
+        - matchPattern: "*.cloudflare.jenkins.io"
         - matchName: archives.jenkins.io
       toPorts:
         - ports:

@@ -10,7 +10,7 @@ labels:
     includeSelectors: false
 
 resources:
-  - operator-network-policy.yaml
+  - vco-network-policy.yaml
 
 helmCharts:
   - name: vault-config-operator

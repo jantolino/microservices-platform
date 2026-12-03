@@ -1,7 +1,7 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: mailpit-zero-trust
+  name: mailpit-config-zero-trust
   namespace: notifications
   labels:
     part-of: microservices-platform

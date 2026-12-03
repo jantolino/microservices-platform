@@ -5,7 +5,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: trivy-operator-egress-apiserver
+  name: trivy-operator-apiserver-zero-trust
   namespace: security
   labels:
     part-of: microservices-platform
@@ -35,7 +35,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: trivy-operator-egress-policy-bundle
+  name: trivy-operator-policy-bundle-zero-trust
   namespace: security
   labels:
     part-of: microservices-platform
@@ -77,7 +77,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: trivy-scanjobs-egress-trivy-db
+  name: trivy-scanjobs-trivy-db-zero-trust
   namespace: security
   labels:
     part-of: microservices-platform

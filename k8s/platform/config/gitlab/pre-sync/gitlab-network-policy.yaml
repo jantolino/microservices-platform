@@ -7,7 +7,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: gitlab-zero-trust
+  name: gitlab-config-presync-zero-trust
   namespace: repositories
   labels:
     part-of: microservices-platform
@@ -94,7 +94,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: gitlab-modern-subcharts-zero-trust
+  name: gitlab-modern-subcharts-config-presync-zero-trust
   namespace: repositories
   labels:
     part-of: microservices-platform
@@ -172,7 +172,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: gitlab-certmanager-webhook
+  name: gitlab-certmanager-webhook-config-presync-zero-trust
   namespace: repositories
   labels:
     part-of: microservices-platform

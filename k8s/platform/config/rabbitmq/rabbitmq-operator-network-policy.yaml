@@ -4,7 +4,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: rabbitmq-operator-egress
+  name: rabbitmq-operator-config-zero-trust
   namespace: data-services
   labels:
     part-of: microservices-platform

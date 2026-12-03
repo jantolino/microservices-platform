@@ -1,7 +1,7 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: argocd-zero-trust
+  name: argocd-config-zero-trust
   namespace: argocd
 spec:
   podSelector:

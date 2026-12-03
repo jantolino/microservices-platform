@@ -4,7 +4,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: redis-insight-ingress-traefik
+  name: redis-insight-config-zero-trust
   namespace: data-services
   labels:
     part-of: microservices-platform

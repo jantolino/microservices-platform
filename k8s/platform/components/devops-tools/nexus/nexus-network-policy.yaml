@@ -73,7 +73,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: nexus-config-job-egress
+  name: nexus-config-job-egress-zero-trust
   namespace: devops-tools
   labels:
     part-of: microservices-platform

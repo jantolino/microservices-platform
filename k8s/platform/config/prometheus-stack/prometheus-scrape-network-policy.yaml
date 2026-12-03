@@ -1,7 +1,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: prometheus-scrape-zero-trust
+  name: prometheus-scrape-config-zero-trust
   namespace: monitoring
   labels:
     part-of: microservices-platform
@@ -202,7 +202,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: alertmanager-zero-trust
+  name: alertmanager-config-zero-trust
   namespace: monitoring
   labels:
     part-of: microservices-platform
