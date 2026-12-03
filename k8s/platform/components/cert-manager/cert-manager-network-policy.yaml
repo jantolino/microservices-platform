@@ -3,7 +3,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: cert-manager-minimal-boot
+  name: cert-manager-zero-trust-minimal-boot
   namespace: cert-manager
   labels:
     part-of: microservices-platform
@@ -44,12 +44,4 @@ spec:
               protocol: TCP
             - port: "8080"
               protocol: TCP
-    # Métricas 9402 desde Prometheus (ServiceMonitor en config/cert-manager)
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: monitoring
-            app.kubernetes.io/name: prometheus
-      toPorts:
-        - ports:
-            - port: "9402"
-              protocol: TCP
+    # Scrape de Prometheus (9402) va en config/cert-manager/cert-manager-network-policy.yaml (post-deploy).

@@ -1,0 +1,58 @@
+# Flujos post-deploy de SonarQube: UI/API por Traefik, scrape de Prometheus,
+# push del scanner de Jenkins y egress del webhook de quality gate hacia Jenkins.
+# Complementa sonarqube-zero-trust en components/ (egress Postgres + DNS + probes).
+# Egress del lado cliente: traefik-to-sonarqube y prometheus-scrape-network-policy.
+# Ingress del lado Jenkins del webhook: config/jenkins/jenkins-network-policy.yaml.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: sonarqube-config-zero-trust
+  namespace: devops-tools
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app: sonarqube
+      release: sonarqube
+  ingress:
+    # UI/API desde Traefik (IngressRoute en este kustomization)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: networking
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
+    # Métricas desde Prometheus (/api/prometheus/metrics, ServiceMonitor propio)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
+    # Scanner de Jenkins: el analysis push llega a sonar:9000 desde los pods
+    # donde corre el scan — agents (kubernetes plugin, lo habitual en
+    # pipelines) y controller (jobs freestyle). Refleja los egress de
+    # config/jenkins/jenkins-network-policy.yaml.
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: jenkins
+        - matchLabels:
+            app.kubernetes.io/name: jenkins-agent
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
+  egress:
+    # Webhooks de quality gate hacia Jenkins (mismo ns)
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: jenkins
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

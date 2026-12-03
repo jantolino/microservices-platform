@@ -3,3 +3,4 @@ kind: Kustomization
 
 resources:
   - external-secrets-service-monitor.yaml
+  - external-secrets-network-policy.yaml

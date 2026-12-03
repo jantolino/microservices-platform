@@ -68,7 +68,8 @@ kubectl get configmap tempo-grafana-datasource -n monitoring
 |---|---|
 | `components/monitoring/tempo/kustomization.yaml` | Chart `tempo` 3.2.1, repo `https://grafana-community.github.io/helm-charts`, `releaseName: tempo`. |
 | `components/monitoring/tempo/tempo-values.yaml` | Retención, PVC, resources, metrics-generator. |
-| `components/monitoring/tempo/tempo-network-policy.yaml` | CNP `tempo-zero-trust` (red mínima del propio pod). |
+| `components/monitoring/tempo/tempo-network-policy.yaml` | CNP `tempo-zero-trust` (probes del host; deny-all). |
+| `config/tempo/tempo-network-policy.yaml` | CNP `tempo-config-zero-trust` (OTLP Traefik, datasource Grafana, scrape Prometheus, remote-write). |
 | `config/tempo/tempo-service-monitor.yaml` | ServiceMonitor `tempo-metrics`. |
 | `config/tempo/tempo-grafana-datasource.yaml` | ConfigMap con el datasource de Grafana. |
 | `config/traefik/traefik-to-tempo.yaml` | Egress de Traefik hacia Tempo:4318. |
@@ -116,7 +117,8 @@ El chart también expone por defecto los receptores jaeger/zipkin; no se usan.
 
 | Dónde | Regla |
 |---|---|
-| `components/.../tempo-network-policy.yaml` | Ingress 4317/4318 desde Traefik; ingress 3200 desde Grafana y Prometheus; egress a Prometheus:9090. |
+| `components/.../tempo-network-policy.yaml` | Ingress `host`→3200 (probes del kubelet); deny-all del resto. |
+| `config/tempo/tempo-network-policy.yaml` | Ingress 4317/4318 desde Traefik; ingress 3200 desde Grafana y Prometheus; egress a Prometheus:9090. |
 | `config/traefik/traefik-to-tempo.yaml` | Egress de Traefik a Tempo:4318. |
 | `config/prometheus-stack/prometheus-scrape-network-policy.yaml` | Egress de Prometheus a Tempo:3200. |
 
@@ -161,7 +163,7 @@ kubectl rollout restart statefulset/tempo -n monitoring
 ### Troubleshooting
 
 - **Argo no descarga el chart:** falta `grafana-community.github.io` en la allowlist de `argocd-network-policy.yaml` (hay que reaplicar esa política, no es una app de Argo).
-- **Sin trazas desde Traefik:** comprobar `traefik-to-tempo` y la regla de ingress OTLP de `tempo-zero-trust`.
+- **Sin trazas desde Traefik:** comprobar `traefik-to-tempo` y la regla de ingress OTLP de `tempo-config-zero-trust` (config/tempo).
 - **Remote write falla:** comprobar `enableRemoteWriteReceiver` en Prometheus y que haya regla de ingress hacia Prometheus:9090.
 - **Pod rechazado por la quota:** revisar `monitoring-quota` y que `resources` esté definido.
 - **Target de Prometheus ausente:** el ServiceMonitor debe tener `release: prometheus` y el puerto `tempo-prom-metrics`.

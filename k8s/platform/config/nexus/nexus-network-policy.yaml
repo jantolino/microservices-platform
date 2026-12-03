@@ -1,0 +1,75 @@
+# Flujos post-deploy de Nexus: UI/REST por Traefik, clientes CI de Jenkins
+# (controller y agents), scrape de Prometheus y upstreams npm/PyPI.
+# Complementa nexus-zero-trust en components/ (postgres, config-job, Maven
+# Central para el driver JDBC de arranque).
+# Egress del lado cliente: traefik-to-nexus, prometheus-scrape-network-policy
+# y config/jenkins/jenkins-network-policy.yaml (controller + agents).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nexus-config-zero-trust
+  namespace: devops-tools
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: nexus3
+      app.kubernetes.io/instance: nexus3
+      app.kubernetes.io/component: repository
+  ingress:
+    # Traefik: UI + REST API (IngressRoute nexus-ui-route, en este kustomization)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: networking
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+    # Jenkins: pull/publish de artefactos desde controller y agents efímeros
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: jenkins
+        - matchLabels:
+            app.kubernetes.io/name: jenkins-agent
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+    # Prometheus: scrape (ServiceMonitor en este kustomization)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+  egress:
+    # DNS L7: resolución de los upstreams de proxy repos de runtime.
+    # Repite **.cluster.local para no anular el filtro L7 de la
+    # CCNP dns-allowlist-clusterwide.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "**.cluster.local"
+              - matchName: registry.npmjs.org
+              - matchName: pypi.org
+              - matchName: files.pythonhosted.org
+    # Allowlist FQDN de upstreams de proxy repos (npm/PyPI)
+    - toFQDNs:
+        - matchName: registry.npmjs.org
+        - matchName: pypi.org
+        - matchName: files.pythonhosted.org
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

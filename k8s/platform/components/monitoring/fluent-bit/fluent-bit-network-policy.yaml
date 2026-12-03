@@ -16,15 +16,14 @@ spec:
       app.kubernetes.io/name: fluent-bit-collector
       app.kubernetes.io/instance: fluent-bit-collector
   ingress:
-    # Prometheus: scrape del ServiceMonitor (puerto http 2020, config/fluent-bit-collector/)
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: monitoring
-            app.kubernetes.io/name: prometheus
+    # Probes del kubelet (httpGet /api/v1/health, puerto http 2020)
+    - fromEntities:
+        - host
       toPorts:
         - ports:
             - port: "2020"
               protocol: TCP
+    # Scrape de Prometheus va en config/fluent-bit-collector/fluent-bit-network-policy.yaml
   egress:
     # Filtro kubernetes: enriquecimiento de metadatos vía API server
     # (443/6443/8443: puertos efectivos del API server en Minikube)
@@ -38,12 +37,4 @@ spec:
               protocol: TCP
             - port: "8443"
               protocol: TCP
-    # Envío de logs a OpenSearch (HTTP 9200, sin plugin de seguridad)
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: monitoring
-            app.kubernetes.io/name: opensearch
-      toPorts:
-        - ports:
-            - port: "9200"
-              protocol: TCP
+    # Envío de logs a OpenSearch (9200) va en config/fluent-bit-collector/fluent-bit-network-policy.yaml

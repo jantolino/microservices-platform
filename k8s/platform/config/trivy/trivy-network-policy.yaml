@@ -10,6 +10,15 @@ spec:
     matchLabels:
       app.kubernetes.io/name: trivy-operator
   ingress:
+    # Probes del kubelet (httpGet /readyz, puerto 9090). Esta CNP activa el
+    # enforcement de ingress sobre el operador; sin esta regla las probes se
+    # dropean y el pod queda NotReady en bucle.
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
     # Scrape de métricas desde Prometheus
     - fromEndpoints:
         - matchLabels:
@@ -19,17 +28,5 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
-  egress:
-    # El operador necesita hablar con el API server (reportes, scan jobs)
-    - toEntities:
-        - kube-apiserver
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: TCP
-            - port: "6443"
-              protocol: TCP
-            - port: "8443"
-              protocol: TCP
-    # DNS: lo concede la CCNP dns-allowlist-clusterwide (L7); una regla L4 aquí lo anularía
-    # Pendiente 1.2e: toFQDNs para ghcr.io y mirror.gcr.io:443 (descarga de la DB de vulnerabilidades)
+    # Egress: API server, DNS y allowlists FQDN de registries ya los cubre
+    # trivy-* en components/ — no se duplican aquí.

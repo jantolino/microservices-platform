@@ -27,3 +27,13 @@ spec:
               app.kubernetes.io/name: rabbitmq-cluster-operator
       ports:
         - port: 15672
+    # Traefik: UI de administración (egress en config/traefik/traefik-to-rabbitmq)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: networking
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - port: 15672

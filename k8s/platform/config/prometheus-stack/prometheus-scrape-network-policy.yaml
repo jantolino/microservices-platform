@@ -211,6 +211,13 @@ spec:
     matchLabels:
       app.kubernetes.io/name: alertmanager
   ingress:
+    # Probes del kubelet (httpGet /-/ready, puerto 9093)
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring

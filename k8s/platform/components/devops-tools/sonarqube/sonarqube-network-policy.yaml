@@ -1,10 +1,9 @@
-# Zero-trust de SonarQube: CNP única (antes NP nativa L3-L4 + CNP solo-DNS;
-# CNP expresa todo lo anterior — estándar de la plataforma).
-# UI (Traefik), métricas (Prometheus), egress a Postgres y webhooks de
-# quality gate hacia Jenkins. Sin egress a internet — el exporter JMX que
-# descargaba de repo1.maven.org se eliminó por innecesario (métricas nativas).
-# El bloque DNS repite **.cluster.local para no anular el filtro L7 de la
-# CCNP dns-allowlist-clusterwide.
+# Zero-trust de SonarQube (arranque): CNP única — estándar de la plataforma.
+# BOOT: egress a Postgres (init bloqueante) y DNS L7. Post-deploy en
+# config/sonarqube/sonarqube-network-policy.yaml: UI (Traefik), métricas
+# (Prometheus), scanner de Jenkins y webhook de quality gate hacia Jenkins.
+# Sin egress a internet — el exporter JMX que descargaba de repo1.maven.org
+# se eliminó por innecesario (métricas nativas).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -18,37 +17,15 @@ spec:
       app: sonarqube
       release: sonarqube
   ingress:
-    # UI/API desde Traefik
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: networking
-            app.kubernetes.io/name: traefik
+    # Probes del kubelet (httpGet /api/system/status, puerto 9000)
+    - fromEntities:
+        - host
       toPorts:
         - ports:
             - port: "9000"
               protocol: TCP
-    # Métricas desde Prometheus (/api/prometheus/metrics)
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: monitoring
-            app.kubernetes.io/name: prometheus
-      toPorts:
-        - ports:
-            - port: "9000"
-              protocol: TCP
-    # Scanner de Jenkins: el analysis push llega a sonar:9000 desde los pods
-    # donde corre el scan — agents (kubernetes plugin, lo habitual en
-    # pipelines) y controller (jobs freestyle). Refleja los egress que ya
-    # existían en jenkins-zero-trust/jenkins-agent-egress. [gap corregido]
-    - fromEndpoints:
-        - matchLabels:
-            app.kubernetes.io/name: jenkins
-        - matchLabels:
-            app.kubernetes.io/name: jenkins-agent
-      toPorts:
-        - ports:
-            - port: "9000"
-              protocol: TCP
+    # UI (Traefik), métricas (Prometheus) y scanner de Jenkins van en
+    # config/sonarqube/sonarqube-network-policy.yaml (post-deploy)
   egress:
     # PostgreSQL compartido (data-services)
     - toEndpoints:
@@ -59,14 +36,7 @@ spec:
         - ports:
             - port: "5432"
               protocol: TCP
-    # Webhooks de quality gate hacia Jenkins (mismo ns)
-    - toEndpoints:
-        - matchLabels:
-            app.kubernetes.io/name: jenkins
-      toPorts:
-        - ports:
-            - port: "8080"
-              protocol: TCP
+    # Webhooks de quality gate hacia Jenkins van en config/sonarqube/ (post-deploy)
     # DNS L7 (solo cluster.local; sin egress a internet)
     - toEndpoints:
         - matchLabels:

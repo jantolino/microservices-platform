@@ -104,7 +104,7 @@ Sin TLS en dev (igual que el resto de la plataforma). La auth es `requirepass`.
 | `redis-operator-bootstrap` | `redis-operator-network-policy.yaml` | Egress del operador → apiserver/host y → redis-0 |
 | `redis-bootstrap` | `redis-network-policy.yaml` | Ingress a redis-0: operador + GitLab (`app.kubernetes.io/instance: gitlab` + `webservice`/`sidekiq`/`migrations`, desde repositories) + Redis Insight — patrón Vault: el CNP declara todos sus consumidores |
 | `redis-insight-bootstrap` | `redis-insight-network-policy.yaml` | Egress de Redis Insight → redis-0:6379 |
-| `redis-insight` | `config/redis-insight/redis-insight-network-policy.yaml` | Ingress a Redis Insight:5540 solo desde Traefik (networking) |
+| `redis-insight-ingress-traefik` | `config/redis-insight/redis-insight-network-policy.yaml` | Ingress a Redis Insight:5540 solo desde Traefik (networking) |
 
 ## 8. Métricas
 

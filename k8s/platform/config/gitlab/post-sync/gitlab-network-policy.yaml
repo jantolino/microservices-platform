@@ -43,6 +43,21 @@ spec:
               app.kubernetes.io/name: prometheus
       ports:
         - port: 8080
+    # 4. Jenkins (controller + agentes efímeros): clone/pipelines CI-CD.
+    #    El egress del lado cliente está en config/jenkins/jenkins-network-policy.yaml.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: devops-tools
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - jenkins
+                  - jenkins-agent
+      ports:
+        - port: 8080
   egress:
     # 1. Hacia Postgres
     - to:

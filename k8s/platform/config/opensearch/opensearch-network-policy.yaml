@@ -1,0 +1,68 @@
+# Flujos post-deploy de OpenSearch: envío de logs de Fluent Bit, scrape de
+# Prometheus, y UI de Dashboards por Traefik. Complementa opensearch-zero-trust
+# y opensearch-dashboards-zero-trust en components/ (cluster + cliente interno).
+# Egress del lado cliente: config/fluent-bit-collector/fluent-bit-network-policy.yaml,
+# prometheus-scrape-network-policy y traefik-to-opensearch-dashboards.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: opensearch-config-zero-trust
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: opensearch
+      app.kubernetes.io/instance: opensearch
+  ingress:
+    # Fluent Bit (DaemonSet collector): envío de logs
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: fluent-bit-collector
+      toPorts:
+        - ports:
+            - port: "9200"
+              protocol: TCP
+    # Prometheus: scrape de /_prometheus/metrics (requiere el plugin exporter, pendiente)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9200"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: opensearch-dashboards-config-zero-trust
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: opensearch-dashboards
+      app.kubernetes.io/instance: opensearch-dashboards
+  ingress:
+    # Traefik: UI (IngressRoute opensearch-dashboards.dev.lab, en este kustomization)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: networking
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "5601"
+              protocol: TCP
+    # Prometheus: scrape futuro (ServiceMonitor pendiente, puerto metrics 9601)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "5601"
+              protocol: TCP

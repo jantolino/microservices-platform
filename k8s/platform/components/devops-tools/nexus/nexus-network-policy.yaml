@@ -1,7 +1,9 @@
-# Zero-trust de Nexus: CNP única del pod (antes NP nativa L3-L4 + CNP de
-# egress; CNP expresa todo lo anterior — estándar de la plataforma) + CNP
-# del Job de config (endpoint distinto).
-# Selectores VERIFICADOS del chart 5.27.0 (selectorLabels del StatefulSet/Job).
+# Zero-trust de Nexus (arranque): CNP del pod + CNP del Job de config
+# (endpoint distinto). BOOT: ingress del config-job, egress a Postgres,
+# DNS y FQDNs de Maven Central (el driver JDBC org.postgresql se descarga
+# en el arranque). Post-deploy en config/nexus/nexus-network-policy.yaml:
+# Traefik UI/API, clientes Jenkins/CI, scrape Prometheus y upstreams
+# npm/PyPI. Selectores VERIFICADOS del chart 5.27.0.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -16,25 +18,8 @@ spec:
       app.kubernetes.io/instance: nexus3
       app.kubernetes.io/component: repository
   ingress:
-    # Traefik: UI + REST API (IngressRoute nexus-ui-route, config/nexus/)
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: networking
-            app.kubernetes.io/name: traefik
-      toPorts:
-        - ports:
-            - port: "8081"
-              protocol: TCP
-    # Jenkins: pull/publish de artefactos (controller; el ingreso desde
-    # jenkins-agent se añadirá cuando existan pipelines — ver nota en
-    # jenkins-agent-network-policy.yaml)
-    - fromEndpoints:
-        - matchLabels:
-            app.kubernetes.io/name: jenkins
-      toPorts:
-        - ports:
-            - port: "8081"
-              protocol: TCP
+    # Traefik UI/API, clientes Jenkins/agentes y scrape Prometheus van en
+    # config/nexus/nexus-network-policy.yaml (post-deploy)
     # Job de config del chart (rotación de admin via REST API del Service)
     - fromEndpoints:
         - matchLabels:
@@ -55,8 +40,9 @@ spec:
         - ports:
             - port: "5432"
               protocol: TCP
-    # DNS L7: cluster.local + upstreams de proxy repos (Maven/npm/PyPI) y
-    # descarga del driver JDBC org.postgresql:postgresql desde Maven Central.
+    # DNS L7: cluster.local + Maven Central — la descarga del driver JDBC
+    # org.postgresql:postgresql ocurre en el arranque. Los upstreams de
+    # proxy repos npm/PyPI van en config/nexus/ (post-deploy).
     # El bloque DNS repite **.cluster.local para no anular el filtro L7 de la
     # CCNP dns-allowlist-clusterwide.
     - toEndpoints:
@@ -72,16 +58,10 @@ spec:
               - matchPattern: "**.cluster.local"
               - matchName: repo1.maven.org
               - matchName: search.maven.org
-              - matchName: registry.npmjs.org
-              - matchName: pypi.org
-              - matchName: files.pythonhosted.org
-    # Allowlist FQDN de upstreams de proxy repos
+    # Allowlist FQDN de arranque (Maven Central)
     - toFQDNs:
         - matchName: repo1.maven.org
         - matchName: search.maven.org
-        - matchName: registry.npmjs.org
-        - matchName: pypi.org
-        - matchName: files.pythonhosted.org
       toPorts:
         - ports:
             - port: "443"

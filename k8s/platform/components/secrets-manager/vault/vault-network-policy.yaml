@@ -1,7 +1,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: vault-zero-trusty
+  name: vault-zero-trust
   namespace: secrets-manager
   labels:
     part-of: microservices-platform
@@ -28,24 +28,8 @@ spec:
         - ports:
             - port: "8200"
               protocol: TCP
-    # 3. Traefik (Solo para la UI de Vault)
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: networking
-            app.kubernetes.io/name: traefik
-      toPorts:
-        - ports:
-            - port: "8200"
-              protocol: TCP
-    # 4. Prometheus (scrape de /v1/sys/metrics)
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: monitoring
-            app.kubernetes.io/name: prometheus
-      toPorts:
-        - ports:
-            - port: "8200"
-              protocol: TCP
+    # UI de Traefik y scrape de Prometheus (8200) van en
+    # config/vault/vault-network-policy.yaml (post-deploy).
   egress:
     # 1. API server de Kubernetes (TokenReview del auth method kubernetes)
     - toEntities:

@@ -3,3 +3,4 @@ kind: Kustomization
 
 resources:
   - cert-manager-service-monitor.yaml
+  - cert-manager-network-policy.yaml

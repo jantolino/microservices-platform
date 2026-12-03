@@ -1,0 +1,23 @@
+# Scrape de Prometheus -> exporter CNPG (post-deploy). Complementa el CNP de
+# arranque postgres-zero-trust en components/ (consumidores GitLab/SonarQube/Nexus).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: postgres-config-zero-trust
+  namespace: data-services
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      cnpg.io/cluster: postgres
+  ingress:
+    # Métricas del exporter de CNPG (9187) desde Prometheus (PodMonitor en este kustomization)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9187"
+              protocol: TCP

@@ -3,3 +3,4 @@ kind: Kustomization
 
 resources:
   - fluent-bit-service-monitor.yaml
+  - fluent-bit-network-policy.yaml

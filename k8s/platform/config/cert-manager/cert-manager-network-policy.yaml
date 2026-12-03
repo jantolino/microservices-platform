@@ -1,0 +1,28 @@
+# Scrape de Prometheus -> cert-manager (post-deploy). Complementa el CNP de
+# arranque cert-manager-minimal-boot en components/cert-manager.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cert-manager-config-zero-trust
+  namespace: cert-manager
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name   # controller + webhook + cainjector
+        operator: In
+        values:
+          - cert-manager
+          - webhook
+          - cainjector
+  ingress:
+    # Métricas 9402 desde Prometheus (ServiceMonitor en este mismo kustomization)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9402"
+              protocol: TCP

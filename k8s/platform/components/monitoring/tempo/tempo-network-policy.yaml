@@ -1,6 +1,7 @@
 # Red mínima del chart grafana-community/tempo 3.2.1 (releaseName tempo, modo monolítico).
 # DNS lo concede la CCNP dns-allowlist-clusterwide (L7); una regla L4 aquí lo anularía.
-# Las reglas del lado cliente (Traefik, Prometheus, Grafana) viven en config/<componente>/.
+# Ninguna regla es de arranque: OTLP (Traefik), datasource (Grafana), scrape y
+# remote-write (Prometheus) viven en config/tempo/tempo-network-policy.yaml.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -13,36 +14,11 @@ spec:
     matchLabels:
       app.kubernetes.io/name: tempo
   ingress:
-    # Traefik: envía trazas OTLP
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: networking
-            app.kubernetes.io/name: traefik
-      toPorts:
-        - ports:
-            - port: "4318"
-              protocol: TCP
-            - port: "4317"
-              protocol: TCP
-    # Grafana (datasource) y Prometheus (scrape): API HTTP
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: monitoring
-            app.kubernetes.io/name: grafana
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: monitoring
-            app.kubernetes.io/name: prometheus
+    # Probes del kubelet (httpGet /ready, puerto http 3200)
+    - fromEntities:
+        - host
       toPorts:
         - ports:
             - port: "3200"
               protocol: TCP
-  egress:
-    # Metrics-generator: remote write hacia Prometheus
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: monitoring
-            app.kubernetes.io/name: prometheus
-      toPorts:
-        - ports:
-            - port: "9090"
-              protocol: TCP
+  egress: []  # Remote-write a Prometheus (9090) va en config/tempo/ (post-deploy)

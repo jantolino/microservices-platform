@@ -3,5 +3,6 @@ kind: Kustomization
 
 resources:
   - tempo-service-monitor.yaml
+  - tempo-network-policy.yaml
   - tempo-grafana-datasource.yaml
   - grafana-to-tempo-egress.yaml

@@ -1,5 +1,5 @@
 # Salida de Traefik hacia Tempo: envío de trazas OTLP/HTTP (tracing.otlp en traefik-values.yaml).
-# La entrada correspondiente está en k8s/platform/components/monitoring/tempo/tempo-network-policy.yaml.
+# La entrada correspondiente está en config/tempo/tempo-network-policy.yaml (tempo-config-zero-trust).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

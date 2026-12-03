@@ -1,0 +1,32 @@
+# Ingress post-deploy de Vault server: UI por Traefik y scrape de Prometheus.
+# Complementa vault-zero-trust en components/ (ESO + Vault Config Operator).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vault-config-zero-trust
+  namespace: secrets-manager
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: vault
+  ingress:
+    # 1. Traefik (UI de Vault)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: networking
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "8200"
+              protocol: TCP
+    # 2. Prometheus (scrape de /v1/sys/metrics, ServiceMonitor en este kustomization)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "8200"
+              protocol: TCP

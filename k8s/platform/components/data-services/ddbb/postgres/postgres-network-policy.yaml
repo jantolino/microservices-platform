@@ -1,8 +1,9 @@
-# Ingress de consumidores EXTERNOS del Cluster PostgreSQL: GitLab, SonarQube,
-# Nexus y Prometheus (métricas CNPG). Vive en el componente (no en config/):
-# es dependencia de arranque — sin ella los consumidores no pasan sus init
-# containers (default-deny-all dropea el SYN y cnpg-instances-zero-trust solo
-# cubre operator, réplicas y clientes internos del propio kustomization).
+# Ingress de consumidores EXTERNOS del Cluster PostgreSQL: GitLab, SonarQube
+# y Nexus. Vive en el componente (no en config/): es dependencia de arranque —
+# sin ella los consumidores no pasan sus init containers (default-deny-all
+# dropea el SYN y cnpg-instances-zero-trust solo cubre operator, réplicas y
+# clientes internos del propio kustomization). El scrape de Prometheus (9187)
+# va en config/postgres/postgres-network-policy.yaml (post-deploy).
 # CNP (estándar de la plataforma; antes era NP nativa — mismas reglas 1:1,
 # solo ingress: el egress de las instancias lo cubre cnpg-network-policy).
 apiVersion: cilium.io/v2
@@ -50,13 +51,4 @@ spec:
       toPorts:
         - ports:
             - port: "5432"
-              protocol: TCP
-    # 4. Prometheus (métricas del exporter de CNPG)
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: monitoring
-            app.kubernetes.io/name: prometheus
-      toPorts:
-        - ports:
-            - port: "9187"
               protocol: TCP

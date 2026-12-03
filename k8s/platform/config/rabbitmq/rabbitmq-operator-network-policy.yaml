@@ -1,4 +1,6 @@
-# Salida del operador de RabbitMQ: API server y gestión del clúster RabbitMQ. Requiere Cilium.
+# Salida del operador de RabbitMQ hacia la API de gestión del clúster (15672).
+# El egress al API server de Kubernetes ya lo cubre rabbitmq-operator-zero-trust
+# en components/ — no se duplica aquí.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -11,16 +13,6 @@ spec:
     matchLabels:
       app.kubernetes.io/name: rabbitmq-cluster-operator
   egress:
-    - toEntities:
-        - kube-apiserver
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: TCP
-            - port: "6443"
-              protocol: TCP
-            - port: "8443"
-              protocol: TCP
     - toEndpoints:
         - matchLabels:
             app.kubernetes.io/name: rabbitmq

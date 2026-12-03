@@ -3,14 +3,16 @@ commonLabels:
 
 # Recursos del contenedor del OPERATOR (sin esto el LimitRange inyecta
 # su default de 500m/1Gi y el pod excede la quota del namespace security).
-# Uso real en reposo: ~10-20m CPU / ~60-100Mi.
+# Uso real en reposo: ~10-20m CPU / ~60-100Mi, pero en modo AllNamespaces con
+# config-audit+rbac+compliance el cache de watches y los reportes llevan el
+# pico por encima de 256Mi -> OOMKilled (exit 137, 33 restarts observados).
 resources:
   requests:
     cpu: "50m"
-    memory: "64Mi"
+    memory: "128Mi"
   limits:
     cpu: "200m"
-    memory: "256Mi"
+    memory: "512Mi"
 
 operator:
   # Escaneamos casi todo, excepto el core intocable

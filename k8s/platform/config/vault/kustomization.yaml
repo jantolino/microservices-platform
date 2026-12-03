@@ -3,4 +3,5 @@ kind: Kustomization
 
 resources:
   - vault-service-monitor.yaml
+  - vault-network-policy.yaml
   - vault-ingress-route.yaml

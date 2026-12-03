@@ -20,16 +20,7 @@ spec:
       app.kubernetes.io/name: opensearch
       app.kubernetes.io/instance: opensearch
   ingress:
-    # Fluent Bit (DaemonSet collector): envío de logs
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: monitoring
-            app.kubernetes.io/name: fluent-bit-collector
-      toPorts:
-        - ports:
-            - port: "9200"
-              protocol: TCP
-    # OpenSearch Dashboards: API de búsqueda
+    # OpenSearch Dashboards: API de búsqueda (cliente interno del mismo kustomization)
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
@@ -38,15 +29,7 @@ spec:
         - ports:
             - port: "9200"
               protocol: TCP
-    # Prometheus: scrape de /_prometheus/metrics (requiere el plugin exporter, pendiente)
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: monitoring
-            app.kubernetes.io/name: prometheus
-      toPorts:
-        - ports:
-            - port: "9200"
-              protocol: TCP
+    # Fluent Bit (logs) y Prometheus (scrape) van en config/opensearch/ (post-deploy)
   egress:
     # Formación del clúster (transport 9300) y API local (9200): solo entre pods OpenSearch
     - toEndpoints:
@@ -60,7 +43,7 @@ spec:
             - port: "9300"
               protocol: TCP
 ---
-# 2. OpenSearch Dashboards (Deployment opensearch-dashboards): UI desde Traefik
+# 2. OpenSearch Dashboards (Deployment opensearch-dashboards)
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -74,24 +57,14 @@ spec:
       app.kubernetes.io/name: opensearch-dashboards
       app.kubernetes.io/instance: opensearch-dashboards
   ingress:
-    # Traefik: UI (IngressRoute opensearch-dashboards.dev.lab, config/opensearch/)
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: networking
-            app.kubernetes.io/name: traefik
+    # Probes del kubelet (httpGet /api/status, puerto 5601)
+    - fromEntities:
+        - host
       toPorts:
         - ports:
             - port: "5601"
               protocol: TCP
-    # Prometheus: scrape futuro (ServiceMonitor pendiente, puerto metrics 9601)
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: monitoring
-            app.kubernetes.io/name: prometheus
-      toPorts:
-        - ports:
-            - port: "5601"
-              protocol: TCP
+    # UI de Traefik y scrape futuro de Prometheus van en config/opensearch/ (post-deploy)
   egress:
     # Consultas al backend OpenSearch (HTTP 9200, sin plugin de seguridad)
     - toEndpoints:

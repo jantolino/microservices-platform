@@ -1,0 +1,37 @@
+# Flujos post-deploy de fluent-bit: scrape de Prometheus y envío de logs a
+# OpenSearch. Complementa fluent-bit-collector-zero-trust en components/
+# (probes host + egress API server). El ingress del lado servidor en
+# OpenSearch va en config/opensearch/.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: fluent-bit-collector-config-zero-trust
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: fluent-bit-collector
+      app.kubernetes.io/instance: fluent-bit-collector
+  ingress:
+    # Prometheus: scrape del ServiceMonitor (puerto http 2020)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "2020"
+              protocol: TCP
+  egress:
+    # Envío de logs a OpenSearch (HTTP 9200); fluent-bit bufferiza y reintenta
+    # si esta regla aún no está aplicada
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: opensearch
+      toPorts:
+        - ports:
+            - port: "9200"
+              protocol: TCP
