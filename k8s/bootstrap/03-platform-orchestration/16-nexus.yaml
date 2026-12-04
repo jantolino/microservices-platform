@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: sonarqube
+  name: nexus
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
@@ -17,7 +17,7 @@ spec:
   source:
     repoURL: https://github.com/jantolino/microservices-platform.git
     targetRevision: HEAD
-    path: k8s/platform/components/devops-tools/sonarqube
+    path: k8s/platform/components/devops-tools/nexus
   destination:
     server: https://kubernetes.default.svc
     namespace: devops-tools

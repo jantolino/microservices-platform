@@ -1,0 +1,8 @@
+# 1. Creación del Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: istio-system
+  labels:
+    part-of: microservices-platform
+---

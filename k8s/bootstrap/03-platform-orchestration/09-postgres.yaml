@@ -1,15 +1,15 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: headlamp
+  name: postgres
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
-    platform.dev/wave: "06"
+    platform.dev/wave: "09"
     platform.dev/stage: component
-    platform.dev/group: headlamp
+    platform.dev/group: data-services
   annotations:
-    argocd.argoproj.io/sync-wave: "06"
+    argocd.argoproj.io/sync-wave: "09"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
@@ -17,10 +17,10 @@ spec:
   source:
     repoURL: https://github.com/jantolino/microservices-platform.git
     targetRevision: HEAD
-    path: k8s/platform/components/util/dashboard/headlamp
+    path: k8s/platform/components/data-services/ddbb/postgres
   destination:
     server: https://kubernetes.default.svc
-    namespace: headlamp
+    namespace: data-services
   syncPolicy:
     automated:
       prune: true
@@ -28,6 +28,7 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true   # CRDs de CNPG aún no registrados
     retry:
       limit: 10
       backoff:
