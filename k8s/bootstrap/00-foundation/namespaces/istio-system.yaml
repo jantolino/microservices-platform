@@ -6,3 +6,54 @@ metadata:
   labels:
     part-of: microservices-platform
 ---
+# 2. Presupuesto de Recursos (ResourceQuota)
+# istiod + DaemonSets ztunnel/istio-cni (1 pod por nodo) +
+# istio-ingressgateway + kiali — infra del mesh, holgada por diseño
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: istio-system-quota
+  namespace: istio-system
+spec:
+  hard:
+
+    requests.cpu: "2"
+    requests.memory: "4Gi"
+
+    limits.cpu: "4"
+    limits.memory: "8Gi"
+
+    pods: "30"
+---
+# 3. Límites por Defecto por Pod (LimitRange)
+# Los pods del dataplane no deben quedar estrangulados por un
+# default bajo — techo generoso, piso mínimo modesto
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: istio-system-limits
+  namespace: istio-system
+spec:
+  limits:
+  - type: Container
+
+    default:
+      cpu: "1"
+      memory: "1Gi"
+    defaultRequest:
+      cpu: "50m"
+      memory: "128Mi"
+
+    max:
+      cpu: "4"
+      memory: "8Gi"
+
+    min:
+      cpu: "10m"
+      memory: "32Mi"
+---
+# 4. SIN NetworkPolicy default-deny — EXCEPCIÓN DOCUMENTADA (ADR):
+# ztunnel/istio-cni son host-network (no seleccionables por NP/CNP) e
+# istiod/gateway necesitan flujos cluster-wide (xDS desde todos los ns,
+# ingress desde world). Una policy aquí sería compleja y frágil.
+# La autoridad L3/L4 permanece en las CNP de los namespaces de aplicación.

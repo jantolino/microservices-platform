@@ -9,6 +9,7 @@ resources:
   - namespaces/data-services.yaml
   - namespaces/devops-tools.yaml
   - namespaces/headlamp.yaml
+  - namespaces/istio-system.yaml
   - namespaces/microservices.yaml
   - namespaces/monitoring.yaml
   - namespaces/networking.yaml
