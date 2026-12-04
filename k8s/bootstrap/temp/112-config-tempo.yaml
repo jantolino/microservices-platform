@@ -5,11 +5,11 @@ metadata:
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
-    platform.dev/wave: "114"
+    platform.dev/wave: "112"
     platform.dev/stage: config
     platform.dev/group: monitoring
   annotations:
-    argocd.argoproj.io/sync-wave: "114"
+    argocd.argoproj.io/sync-wave: "112"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
