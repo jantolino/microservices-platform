@@ -180,23 +180,25 @@ kubectl port-forward --namespace monitoring svc/prometheus-kube-prometheus-prome
 
 Acceder a `http://localhost:9090` para consultas PromQL.
 
-### 6.4 Exposición mediante Ingress (Traefik)
+### 6.4 Exposición mediante el Gateway de Istio
 
-Si se dispone de Traefik como ingress controller, se puede exponer los servicios creando recursos `Ingress` o `IngressRoute`. Por ejemplo, para Grafana:
+Si se dispone del Gateway de Istio como ingress controller, se puede exponer los servicios creando recursos `Ingress` o `HTTPRoute`. Por ejemplo, para Grafana:
 
 ```yaml
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: grafana-ui-route
   namespace: monitoring
 spec:
-  entryPoints:
-    - web
-  routes:
-    - match: Host(`grafana.dev.lab`)
-      kind: Rule
-      services:
+  parentRefs:
+    - name: platform-gateway
+      namespace: istio-system
+      sectionName: https
+  hostnames:
+    - grafana.dev.lab
+  rules:
+    - backendRefs:
         - name: prometheus-grafana
           port: 80
 ```

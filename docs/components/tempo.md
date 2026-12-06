@@ -22,7 +22,7 @@
 Grafana Tempo es el backend de trazas distribuidas de la plataforma. Reemplaza a Jaeger (decisión 30-11-2026) por tres motivos:
 
 - **Sin índice pesado:** guarda las trazas en disco local (PVC); no depende de Elasticsearch, que queda reservado para logs.
-- **Integración con Grafana:** se consulta desde Grafana (Explore) como datasource, sin UI adicional ni IngressRoute.
+- **Integración con Grafana:** se consulta desde Grafana (Explore) como datasource, sin UI adicional ni HTTPRoute.
 - **Métricas derivadas:** el metrics-generator produce métricas RED y service graph a partir de las trazas y las envía a Prometheus.
 
 Se despliega en **modo monolítico** (un único StatefulSet) con el chart `grafana-community/tempo` 3.2.1 (Tempo 3.1.1).
@@ -38,7 +38,7 @@ Se despliega en **modo monolítico** (un único StatefulSet) con el chart `grafa
 
 - Namespace `monitoring` creado por Foundation (con ResourceQuota, LimitRange y `default-deny-all`).
 - `prometheus-stack` desplegado con `enableRemoteWriteReceiver: true` (para el metrics-generator).
-- Traefik con `tracing.otlp` apuntando a Tempo.
+- el Gateway de Istio con `tracing.otlp` apuntando a Tempo.
 - Allowlist FQDN de Argo CD con `grafana-community.github.io` (`bootstrap/02-argocd/argocd-network-policy.yaml`).
 - No requiere Vault ni ExternalSecrets: no hay credenciales.
 
@@ -69,10 +69,10 @@ kubectl get configmap tempo-grafana-datasource -n monitoring
 | `components/monitoring/tempo/kustomization.yaml` | Chart `tempo` 3.2.1, repo `https://grafana-community.github.io/helm-charts`, `releaseName: tempo`. |
 | `components/monitoring/tempo/tempo-values.yaml` | Retención, PVC, resources, metrics-generator. |
 | `components/monitoring/tempo/tempo-network-policy.yaml` | CNP `tempo-zero-trust` (probes del host; deny-all). |
-| `config/tempo/tempo-network-policy.yaml` | CNP `tempo-config-zero-trust` (OTLP Traefik, datasource Grafana, scrape Prometheus, remote-write). |
+| `config/tempo/tempo-network-policy.yaml` | CNP `tempo-config-zero-trust` (OTLP el Gateway de Istio, datasource Grafana, scrape Prometheus, remote-write). |
 | `config/tempo/tempo-service-monitor.yaml` | ServiceMonitor `tempo-metrics`. |
 | `config/tempo/tempo-grafana-datasource.yaml` | ConfigMap con el datasource de Grafana. |
-| `config/traefik/traefik-to-tempo.yaml` | Egress de Traefik hacia Tempo:4318. |
+| `config/traefik/traefik-to-tempo.yaml` | Egress del Gateway de Istio hacia Tempo:4318. |
 
 ### 5.2 Retención y almacenamiento
 
@@ -108,7 +108,7 @@ Tempo 3.x no soporta el processor `local-blocks`. Prometheus necesita `prometheu
 | Puerto | Uso |
 |---|---|
 | 4317 | OTLP gRPC |
-| 4318 | OTLP HTTP (usado por Traefik) |
+| 4318 | OTLP HTTP (usado por el Gateway de Istio) |
 | 3200 | API HTTP y métricas (`tempo-prom-metrics`) |
 
 El chart también expone por defecto los receptores jaeger/zipkin; no se usan.
@@ -118,8 +118,8 @@ El chart también expone por defecto los receptores jaeger/zipkin; no se usan.
 | Dónde | Regla |
 |---|---|
 | `components/.../tempo-network-policy.yaml` | Ingress `host`→3200 (probes del kubelet); deny-all del resto. |
-| `config/tempo/tempo-network-policy.yaml` | Ingress 4317/4318 desde Traefik; ingress 3200 desde Grafana y Prometheus; egress a Prometheus:9090. |
-| `config/traefik/traefik-to-tempo.yaml` | Egress de Traefik a Tempo:4318. |
+| `config/tempo/tempo-network-policy.yaml` | Ingress 4317/4318 desdel Gateway de Istio; ingress 3200 desde Grafana y Prometheus; egress a Prometheus:9090. |
+| `config/traefik/traefik-to-tempo.yaml` | Egress del Gateway de Istio a Tempo:4318. |
 | `config/prometheus-stack/prometheus-scrape-network-policy.yaml` | Egress de Prometheus a Tempo:3200. |
 
 DNS lo concede la CCNP `dns-allowlist-clusterwide`.
@@ -138,7 +138,7 @@ El ConfigMap `tempo-grafana-datasource` (label `grafana_datasource: "1"`) es des
 
 ## 6. Acceso
 
-Tempo no tiene UI propia ni IngressRoute. Las trazas se consultan en Grafana: **Explore → datasource Tempo** (búsqueda por trace ID o TraceQL).
+Tempo no tiene UI propia ni HTTPRoute. Las trazas se consultan en Grafana: **Explore → datasource Tempo** (búsqueda por trace ID o TraceQL).
 
 Acceso directo a la API para depuración:
 
@@ -163,7 +163,7 @@ kubectl rollout restart statefulset/tempo -n monitoring
 ### Troubleshooting
 
 - **Argo no descarga el chart:** falta `grafana-community.github.io` en la allowlist de `argocd-network-policy.yaml` (hay que reaplicar esa política, no es una app de Argo).
-- **Sin trazas desde Traefik:** comprobar `traefik-to-tempo` y la regla de ingress OTLP de `tempo-config-zero-trust` (config/tempo).
+- **Sin trazas desdel Gateway de Istio:** comprobar `traefik-to-tempo` y la regla de ingress OTLP de `tempo-config-zero-trust` (config/tempo).
 - **Remote write falla:** comprobar `enableRemoteWriteReceiver` en Prometheus y que haya regla de ingress hacia Prometheus:9090.
 - **Pod rechazado por la quota:** revisar `monitoring-quota` y que `resources` esté definido.
 - **Target de Prometheus ausente:** el ServiceMonitor debe tener `release: prometheus` y el puerto `tempo-prom-metrics`.

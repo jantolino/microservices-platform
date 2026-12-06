@@ -169,25 +169,25 @@ Aplica:
 kubectl apply -f rabbitmq-service-monitor-old.yaml
 ```
 
-### 6.2 Traefik (Ingress)
+### 6.2 Gateway de Istio (HTTPRoute)
 
 Crea `rabbitmq-ingress-route.yaml`:
 
 ```yaml
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: rabbitmq-ui-route
   namespace: data-services
-  labels:
-    part-of: microservices-platform
 spec:
-  entryPoints:
-    - web
-  routes:
-    - match: Host(`rabbitmq.dev.lab`)
-      kind: Rule
-      services:
+  parentRefs:
+    - name: platform-gateway
+      namespace: istio-system
+      sectionName: https
+  hostnames:
+    - rabbitmq.dev.lab
+  rules:
+    - backendRefs:
         - name: rabbitmq
           port: 15672
 ```
@@ -208,7 +208,7 @@ kubectl port-forward -n data-services svc/rabbitmq 15672:15672
 
 Abre `http://localhost:15672` con usuario `admin` y la contraseña definida.
 
-### 7.2 Ingress con Traefik
+### 7.2 Acceso por el Gateway de Istio
 
 Accede a `http://rabbitmq.dev.lab`.
 

@@ -199,23 +199,25 @@ kubectl port-forward -n monitoring svc/jaeger 16686:16686
 
 Luego abre `http://localhost:16686` en tu navegador.
 
-### 6.2 Exposición mediante Ingress (Traefik)
+### 6.2 Exposición mediante el Gateway de Istio
 
-Si se utiliza Traefik como ingress controller, se puede crear un recurso `IngressRoute` o `Ingress` para exponer Jaeger externamente. Ejemplo básico de IngressRoute:
+Si se utilizal Gateway de Istio como ingress controller, se puede crear un recurso `HTTPRoute` o `Ingress` para exponer Jaeger externamente. Ejemplo básico de HTTPRoute:
 
 ```yaml
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: jaeger-ui-route
   namespace: monitoring
 spec:
-  entryPoints:
-    - web
-  routes:
-    - match: Host(`jaeger.dev.lab`)
-      kind: Rule
-      services:
+  parentRefs:
+    - name: platform-gateway
+      namespace: istio-system
+      sectionName: https
+  hostnames:
+    - jaeger.dev.lab
+  rules:
+    - backendRefs:
         - name: jaeger
           port: 16686
 ```

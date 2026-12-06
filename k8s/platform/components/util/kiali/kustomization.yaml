@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# SIN `namespace:` global: el operador va a kiali-operator y el pod de Kiali (CR) a
+# monitoring; cada manifiesto lleva su metadata.namespace explícito.
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: microservices-platform
+      platform.dev/component: kiali
+    includeSelectors: false
+
+resources:
+  - kiali-operator-network-policy.yaml
+  - kiali-network-policy.yaml
+
+# Versión 1.40.0 NO VERIFICADO (la serie vigente de Kiali puede ser otra):
+# `helm search repo kiali/kiali-operator --versions` antes del push.
+helmCharts:
+  - name: kiali-operator
+    repo: https://kiali.org/helm-charts
+    version: 1.40.0
+    releaseName: kiali-operator
+    namespace: kiali-operator
+    valuesFile: kiali-operator-values.yaml
+    includeCRDs: true

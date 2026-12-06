@@ -20,20 +20,22 @@ spec:
               app.kubernetes.io/name: prometheus
       ports:
         - port: 15692
-    # Operador de RabbitMQ: gestión del clúster
+    # Operador de RabbitMQ: gestión del clúster (F2 dual: HTTPS 15671 + HTTP 15672)
     - from:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: rabbitmq-cluster-operator
       ports:
+        - port: 15671
         - port: 15672
-    # Traefik: UI de administración (egress en config/traefik/traefik-to-rabbitmq)
+    # istio-ingressgateway: UI de administración (istio-system exento: sin egress CNP)
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: networking
+              kubernetes.io/metadata.name: istio-system
           podSelector:
             matchLabels:
-              app.kubernetes.io/name: traefik
+              app.kubernetes.io/name: istio-ingressgateway
       ports:
+        - port: 15671
         - port: 15672

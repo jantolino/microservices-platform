@@ -12,9 +12,11 @@ image:
 # Datastore PostgreSQL por variables de entorno (método oficial Sonatype).
 # NO declarar NEXUS_SECURITY_* aquí: el chart ya inyecta RANDOMPASSWORD=false +
 # INITIAL_PASSWORD desde rootPassword.secret (env duplicada => pod rechazado).
+# TLS de aplicación (F3): pgjdbc verifica con el CA del ConfigMap platform-ca
+# (trust-manager, montado en extraVolumes abajo).
 env:
   - name: NEXUS_DATASTORE_NEXUS_JDBCURL
-    value: "jdbc:postgresql://postgres-rw.data-services.svc.cluster.local:5432/nexus?currentSchema=nexus&loginTimeout=5&connectionTimeout=5&socketTimeout=30&tcpKeepAlive=true"
+    value: "jdbc:postgresql://postgres-rw.data-services.svc.cluster.local:5432/nexus?currentSchema=nexus&loginTimeout=5&connectionTimeout=5&socketTimeout=30&tcpKeepAlive=true&sslmode=verify-full&sslrootcert=/platform-ca/ca.crt"
   - name: NEXUS_DATASTORE_NEXUS_USERNAME
     valueFrom:
       secretKeyRef: { name: nexus-database, key: db-username }
@@ -44,6 +46,18 @@ tailLogs:
     requests: { cpu: 50m, memory: 64Mi }
     limits:   { cpu: 50m, memory: 64Mi }
 
+# CA de la plataforma para el sslrootcert del JDBC URL (F3).
+# NO VERIFICADO que el chart stevehipwell/nexus3 soporte extraVolumes/
+# extraVolumeMounts — re-verificar contra helm show values.
+extraVolumes:
+  - name: platform-ca
+    configMap:
+      name: platform-ca
+extraVolumeMounts:
+  - name: platform-ca
+    mountPath: /platform-ca
+    readOnly: true
+
 persistence:
   enabled: true
   storageClass: ""              # default del clúster (standard en Minikube)
@@ -62,7 +76,7 @@ service:
   port: 8081
 
 ingress:
-  enabled: false                # IngressRoute de Traefik en config/nexus/
+  enabled: false                # HTTPRoute (Gateway API) en config/nexus/
 
 # El ServiceMonitor vive en config/nexus/ (capa config); verificar que CE expone
 # el endpoint antes de reactivar (ver Fase 8 y README).

@@ -2,7 +2,7 @@
 # (endpoint distinto). BOOT: ingress del config-job, egress a Postgres,
 # DNS y FQDNs de Maven Central (el driver JDBC org.postgresql se descarga
 # en el arranque). Post-deploy en config/nexus/nexus-network-policy.yaml:
-# Traefik UI/API, clientes Jenkins/CI, scrape Prometheus y upstreams
+# istio-ingressgateway UI/API, clientes Jenkins/CI, scrape Prometheus y upstreams
 # npm/PyPI. Selectores VERIFICADOS del chart 5.27.0.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -18,7 +18,7 @@ spec:
       app.kubernetes.io/instance: nexus3
       app.kubernetes.io/component: repository
   ingress:
-    # Traefik UI/API, clientes Jenkins/agentes y scrape Prometheus van en
+    # istio-ingressgateway UI/API, clientes Jenkins/agentes y scrape Prometheus van en
     # config/nexus/nexus-network-policy.yaml (post-deploy)
     # Job de config del chart (rotación de admin via REST API del Service)
     - fromEndpoints:

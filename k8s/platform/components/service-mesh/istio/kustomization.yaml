@@ -1,0 +1,64 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: istio-system
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: microservices-platform
+      platform.dev/component: istio
+    includeSelectors: false
+
+resources:
+  # CRDs de Gateway API v1.6.1 (experimental-install.yaml) — prerequisito de ambient
+  # (istiod registra la GatewayClass istio-waypoint y hace watch de Gateway/HTTPRoute).
+  # Vendored en repo: contenido versionado/auditable, cero fetch externo por sync.
+  # Requiere ServerSideApply (el wrapper 01-istio.yaml ya lo declara; ~1.4 MB).
+  - gateway-api-crds.yaml
+  # Gateway del edge *.dev.lab (sync-wave 1, tras CRDs e istiod).
+  - gateway.yaml
+  # SIN istio-network-policy.yaml — excepción documentada al estándar CNP:
+  # ztunnel/istio-cni son host-network (no seleccionables por CNP), istiod necesita
+  # flujos desde TODOS los ns (xDS/webhook) y el gateway desde world. La autoridad
+  # CNP permanece en los ns de app (ingress desde el gateway, HBONE si aplica — F6).
+
+# Orden deseado base → cni → istiod → ztunnel → gateway. NO es sync-wave con
+# health-gate (kustomize renderiza todo en un apply): la race CRDs/webhooks la cubre el
+# retry del wrapper 01-istio.yaml. Versión 1.32.1 NO VERIFICADO — re-verificar la vigente
+# (`helm search repo istio/base --versions`) antes del push.
+helmCharts:
+  - name: base
+    repo: https://blob.istio.io/istio-release/charts
+    version: "1.32.1"
+    releaseName: istio-base
+    namespace: istio-system
+    valuesFile: istio-base-values.yaml
+
+  - name: cni
+    repo: https://blob.istio.io/istio-release/charts
+    version: "1.32.1"
+    releaseName: istio-cni
+    namespace: istio-system
+    valuesFile: istio-cni-values.yaml
+
+  - name: istiod
+    repo: https://blob.istio.io/istio-release/charts
+    version: "1.32.1"
+    releaseName: istiod
+    namespace: istio-system
+    valuesFile: istiod-values.yaml
+
+  - name: ztunnel
+    repo: https://blob.istio.io/istio-release/charts
+    version: "1.32.1"
+    releaseName: ztunnel
+    namespace: istio-system
+    valuesFile: ztunnel-values.yaml
+
+  # chart genérico `gateway` = istio-ingressgateway: edge *.dev.lab (reemplaza Traefik)
+  - name: gateway
+    repo: https://blob.istio.io/istio-release/charts
+    version: "1.32.1"
+    releaseName: istio-ingressgateway
+    namespace: istio-system
+    valuesFile: istio-ingressgateway-values.yaml

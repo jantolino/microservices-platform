@@ -55,12 +55,17 @@ spec:
     matchLabels:
       app.kubernetes.io/name: rabbitmq # Label que el operador pone a los pods del RabbitmqCluster
   ingress:
-    # Readiness del kubelet (tcpSocket sobre AMQP)
+    # Readiness del kubelet (tcpSocket sobre AMQP). F2 dual: TLS 5671/15671
+    # junto a plain 5672/15672 — los plain se retiran en F4 (disableNonTLSListeners)
     - fromEntities:
         - host
       toPorts:
         - ports:
+            - port: "5671"
+              protocol: TCP
             - port: "5672"
+              protocol: TCP
+            - port: "15671"
               protocol: TCP
             - port: "15672"
               protocol: TCP

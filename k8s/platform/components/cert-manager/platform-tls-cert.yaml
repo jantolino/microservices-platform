@@ -1,0 +1,26 @@
+# Certificado wildcard *.dev.lab firmado por la CA de la plataforma.
+# EXTRAÍDO de config/platform-tls/platform-tls.yaml (ya eliminado junto con Traefik y
+# su TLSStore).
+# El Secret vive en istio-system: su consumidor es el istio-ingressgateway (edge);
+# el ns networking ya no existe. Excepción documentada: wildcard (un cert para todo
+# el edge humano *.dev.lab) — blast-radius compartido, sin mTLS de cliente.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: platform-tls
+  namespace: istio-system
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  secretName: platform-tls
+  duration: 8760h # 1 año
+  renewBefore: 720h
+  dnsNames:
+    - dev.lab
+    - "*.dev.lab"
+  issuerRef:
+    name: platform-ca-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io

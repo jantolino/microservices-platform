@@ -1,6 +1,6 @@
 # Zero-trust de SonarQube (arranque): CNP única — estándar de la plataforma.
 # BOOT: egress a Postgres (init bloqueante) y DNS L7. Post-deploy en
-# config/sonarqube/sonarqube-network-policy.yaml: UI (Traefik), métricas
+# config/sonarqube/sonarqube-network-policy.yaml: UI (istio-ingressgateway), métricas
 # (Prometheus), scanner de Jenkins y webhook de quality gate hacia Jenkins.
 # Sin egress a internet — el exporter JMX que descargaba de repo1.maven.org
 # se eliminó por innecesario (métricas nativas).
@@ -24,7 +24,7 @@ spec:
         - ports:
             - port: "9000"
               protocol: TCP
-    # UI (Traefik), métricas (Prometheus) y scanner de Jenkins van en
+    # UI (istio-ingressgateway), métricas (Prometheus) y scanner de Jenkins van en
     # config/sonarqube/sonarqube-network-policy.yaml (post-deploy)
   egress:
     # PostgreSQL compartido (data-services)

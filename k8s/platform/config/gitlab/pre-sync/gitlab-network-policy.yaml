@@ -2,7 +2,7 @@
 # DNS lo concede la CCNP dns-allowlist-clusterwide (L7); una regla L4 aquí la anularía.
 # El chart usa labels legacy Helm; el selector release=gitlab cubre todos los subcharts
 # (webservice, sidekiq, gitaly, gitlab-shell y los Jobs hook shared-secrets/migrations).
-# Traefik (UI/API git), scrape de Prometheus y consumidores externos van en
+# istio-ingressgateway (UI/API git), scrape de Prometheus y consumidores externos van en
 # k8s/platform/config/gitlab/; el ingreso lado servidor va en config/postgres y config/redis.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy

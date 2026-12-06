@@ -1,8 +1,8 @@
-# Flujos post-deploy de Nexus: UI/REST por Traefik, clientes CI de Jenkins
+# Flujos post-deploy de Nexus: UI/REST por istio-ingressgateway, clientes CI de Jenkins
 # (controller y agents), scrape de Prometheus y upstreams npm/PyPI.
 # Complementa nexus-zero-trust en components/ (postgres, config-job, Maven
 # Central para el driver JDBC de arranque).
-# Egress del lado cliente: traefik-to-nexus, prometheus-scrape-network-policy
+# Egress del lado cliente: istio-ingressgateway (istio-system exento: sin egress CNP), prometheus-scrape-network-policy
 # y config/jenkins/jenkins-network-policy.yaml (controller + agents).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -18,11 +18,11 @@ spec:
       app.kubernetes.io/instance: nexus3
       app.kubernetes.io/component: repository
   ingress:
-    # Traefik: UI + REST API (IngressRoute nexus-ui-route, en este kustomization)
+    # istio-ingressgateway: UI + REST API (IngressRoute nexus-ui-route, en este kustomization)
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: networking
-            app.kubernetes.io/name: traefik
+            k8s:io.kubernetes.pod.namespace: istio-system
+            app.kubernetes.io/name: istio-ingressgateway
       toPorts:
         - ports:
             - port: "8081"

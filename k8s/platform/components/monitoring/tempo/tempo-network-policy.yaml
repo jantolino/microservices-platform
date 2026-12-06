@@ -1,6 +1,6 @@
 # Red mínima del chart grafana-community/tempo 3.2.1 (releaseName tempo, modo monolítico).
 # DNS lo concede la CCNP dns-allowlist-clusterwide (L7); una regla L4 aquí lo anularía.
-# Ninguna regla es de arranque: OTLP (Traefik), datasource (Grafana), scrape y
+# Ninguna regla es de arranque: OTLP (istio-ingressgateway), datasource (Grafana), scrape y
 # remote-write (Prometheus) viven en config/tempo/tempo-network-policy.yaml.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy

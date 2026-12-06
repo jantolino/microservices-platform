@@ -243,23 +243,25 @@ kubectl port-forward --namespace monitoring svc/kibana-kibana 5601:5601
 
 Acceder a `http://localhost:5601` con usuario `elastic` y la contraseña obtenida.
 
-### 6.3 Exposición mediante Ingress (Traefik)
+### 6.3 Exposición mediante el Gateway de Istio
 
-Si se utiliza Traefik como ingress controller, se puede crear un recurso `Ingress` para exponer Kibana de forma externa. Ejemplo:
+Si se utilizal Gateway de Istio como ingress controller, se puede crear un recurso `Ingress` para exponer Kibana de forma externa. Ejemplo:
 
 ```yaml
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: kibana-ui-route
   namespace: monitoring
 spec:
-  entryPoints:
-    - web
-  routes:
-    - match: Host(`kibana.dev.lab`)
-      kind: Rule
-      services:
+  parentRefs:
+    - name: platform-gateway
+      namespace: istio-system
+      sectionName: https
+  hostnames:
+    - kibana.dev.lab
+  rules:
+    - backendRefs:
         - name: kibana-kibana
           port: 5601
 ```

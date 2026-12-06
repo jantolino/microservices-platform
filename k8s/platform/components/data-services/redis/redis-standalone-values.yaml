@@ -26,5 +26,12 @@ redisStandalone:
 externalConfig:
   enabled: true
 
+# TLS (P1) — NO VERIFICADO: el CR Redis del OT-operator (chart 0.16.9) podría
+# soportar spec.TLS con secretName (tls.crt/tls.key/ca.crt). Si se confirma:
+#   1. Certificate redis-tls en components/cert-manager (wave 2).
+#   2. spec.TLS.secretName: redis-tls aquí.
+#   3. Clientes: gitlab (global.redis TLS + CA — campo por verificar) y
+#      redis-insight (conexión rediss:// en su config persistida — se pierde
+#      al reiniciar por emptyDir a propósito).
 serviceMonitor:
   enabled: false

@@ -10,9 +10,9 @@ resources:
   - namespaces/devops-tools.yaml
   - namespaces/headlamp.yaml
   - namespaces/istio-system.yaml
+  - namespaces/kiali-operator.yaml
   - namespaces/microservices.yaml
   - namespaces/monitoring.yaml
-  - namespaces/networking.yaml
   - namespaces/notifications.yaml
   - namespaces/repositories.yaml
   - namespaces/security.yaml

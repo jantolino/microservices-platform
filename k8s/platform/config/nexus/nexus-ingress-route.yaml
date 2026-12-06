@@ -1,18 +1,19 @@
-# IngressRoute de la UI/API de Nexus (nexus.dev.lab). TLSStore default (*.dev.lab).
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
+# HTTPRoute de la UI/API de Nexus (nexus.dev.lab). TLS: wildcard del Gateway (*.dev.lab).
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: nexus-ui-route
   namespace: devops-tools
   labels:
     part-of: microservices-platform
 spec:
-  entryPoints:
-    - websecure
-  tls: {}                        # TLSStore default (cert *.dev.lab)
-  routes:
-    - match: Host(`nexus.dev.lab`)
-      kind: Rule
-      services:
+  parentRefs:
+    - name: platform-gateway
+      namespace: istio-system
+      sectionName: https
+  hostnames:
+    - nexus.dev.lab
+  rules:
+    - backendRefs:
         - name: nexus3
           port: 8081

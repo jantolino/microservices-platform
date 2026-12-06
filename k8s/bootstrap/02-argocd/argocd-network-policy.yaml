@@ -1,6 +1,6 @@
 # Red mínima de arranque de ArgoCD (bootstrap). Requiere Cilium.
 # Única salida externa de la plataforma: argocd-repo-server -> GitHub + repos Helm (FQDN explícito, 443).
-# Integraciones posteriores (Traefik, Prometheus) van en k8s/platform/config/argocd/.
+# Integraciones posteriores (istio-ingressgateway, Prometheus) van en k8s/platform/config/argocd/.
 ---
 # 1. argocd-server: API server, repo-server y Redis
 apiVersion: cilium.io/v2
@@ -156,7 +156,8 @@ spec:
               - matchName: github.com
               - matchName: objects.githubusercontent.com
               - matchName: release-assets.githubusercontent.com
-              - matchName: traefik.github.io
+              - matchName: blob.istio.io
+              - matchName: kiali.org
               - matchName: kubernetes-sigs.github.io
               - matchName: sonarsource.github.io
               - matchName: aquasecurity.github.io
@@ -184,7 +185,8 @@ spec:
         - matchName: github.com
         - matchName: objects.githubusercontent.com
         - matchName: release-assets.githubusercontent.com
-        - matchName: traefik.github.io
+        - matchName: blob.istio.io
+        - matchName: kiali.org
         - matchName: kubernetes-sigs.github.io
         - matchName: sonarsource.github.io
         - matchName: aquasecurity.github.io

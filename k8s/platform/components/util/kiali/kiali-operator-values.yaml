@@ -1,0 +1,34 @@
+# kiali-operator (repo https://kiali.org/helm-charts). Claves NO VERIFICADO
+# (helm show values kiali/kiali-operator --version 1.40.0).
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+
+# CR de Kiali. El pod de Kiali vive en `monitoring` (NO en istio-system): co-ubicado
+# con Prometheus/Grafana (su función), fail-closed bajo el default-deny existente,
+# enrollable en ambient, y `istio-system` permanece 100% exento sin CNPs.
+cr:
+  create: true
+  namespace: monitoring
+  spec:
+    auth:
+      strategy: anonymous   # acceso humano vía gateway *.dev.lab; sin SSO en la plataforma
+    # Control plane de Istio. NO VERIFICADO el nombre exacto del campo en esta versión.
+    istio_namespace: istio-system
+    deployment:
+      namespace: monitoring
+      ingress:
+        enabled: false      # el edge lo da el HTTPRoute de config/kiali/
+    external_services:
+      prometheus:
+        # Kiali asume prometheus.istio-system:9090 por defecto: apuntar al Service real
+        # del stack kube-prometheus-stack (releaseName prometheus).
+        url: http://prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090
+      grafana:
+        enabled: false
+      tracing:
+        enabled: false

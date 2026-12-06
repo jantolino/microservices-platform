@@ -1,5 +1,5 @@
 # Mínimo de arranque de Redis Insight: egress a Redis (6379). DNS lo cubre Foundation.
-# El ingreso desde Traefik va en k8s/platform/config/redis-insight/.
+# El ingreso desde istio-ingressgateway va en k8s/platform/config/redis-insight/.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

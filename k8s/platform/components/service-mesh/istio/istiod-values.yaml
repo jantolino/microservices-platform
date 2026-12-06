@@ -1,0 +1,20 @@
+# Chart `istiod` (carpeta istio-control/istio-discovery del repo istio/istio).
+# Control plane: xDS + CA de workload (CA propia de istiod — DECIDIDO; cert-manager
+# queda solo para el TLS de aplicación). Claves NO VERIFICADO (helm show values).
+profile: ambient
+
+pilot:
+  autoscaleEnabled: false
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 768Mi
+
+meshConfig:
+  # Telemetría del mesh hacia Prometheus vía scrape; sin tracing hasta que Tempo/OTLP
+  # se evalúe en F5 (no añadir variables al rollout del mesh).
+  accessLogFile: ""

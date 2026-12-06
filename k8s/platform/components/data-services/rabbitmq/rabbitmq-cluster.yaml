@@ -8,6 +8,12 @@ metadata:
 spec:
   replicas: 1   # Para desarrollo
   image: rabbitmq:4.4.1-management
+  # TLS (F2, dual-listener): AMQPS :5671 junto a :5672 — :5672 muere en F4 con
+  # tls.disableNonTLSListeners. El Secret lo emite cert-manager
+  # (components/cert-manager/rabbitmq-amqp-tls.yaml, sync-wave 2 de esa app).
+  tls:
+    secretName: rabbitmq-amqp-tls
+    # F4: disableNonTLSListeners: true  (cierra :5672; mgmt pasa a HTTPS :15671)
   resources:
     requests:
       cpu: 100m      # Reducir de 500m a 100m

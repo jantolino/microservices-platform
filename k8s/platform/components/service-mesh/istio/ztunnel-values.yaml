@@ -1,0 +1,9 @@
+# Chart `ztunnel`: dataplane L4 ambient (DaemonSet, mTLS HBONE :15008, identidad SPIFFE).
+# Claves NO VERIFICADO (helm show values istio/ztunnel --version 1.32.1).
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

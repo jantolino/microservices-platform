@@ -33,6 +33,12 @@ tempo:
           - service-graphs
           - span-metrics
 
+# TLS por endpoint (P2) — NO VERIFICADO: Tempo soporta TLS por listener en su
+# config (server.http_tls_config / grpc_tls_config con cert_file/key_file), pero
+# el chart 3.2.1 no expone montaje de Secret directo — verificar extraVolumes.
+# ACOPLAMIENTO: si Prometheus activa web.tlsConfig, este remoteWriteUrl debe
+# pasar a https:// en el MISMO sync + tls_config.ca_file contra platform-ca —
+# si no, el metrics-generator muere en silencio (service-graphs/span-metrics off).
 persistence:
   enabled: true
   size: 10Gi

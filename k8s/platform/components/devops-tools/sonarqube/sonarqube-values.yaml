@@ -33,11 +33,25 @@ persistence:
 # Configuración de la base de datos externa PostgreSQL
 jdbcOverwrite:
   enabled: true
-  jdbcUrl: "jdbc:postgresql://postgres-rw.data-services.svc.cluster.local:5432/sonarqube"
+  # TLS de aplicación (F3): pgjdbc verifica el cert del server con el CA bundle
+  # del ConfigMap platform-ca (trust-manager, montado abajo).
+  jdbcUrl: "jdbc:postgresql://postgres-rw.data-services.svc.cluster.local:5432/sonarqube?sslmode=verify-full&sslrootcert=/platform-ca/ca.crt"
   jdbcUsername: "sonarqube"
   # Contraseña desde Vault: secret/data/platform/databases/sonarqube (via ESO)
   jdbcSecretName: sonarqube-jdbc
   jdbcSecretPasswordKey: sonarqube-password
+
+# CA de la plataforma para el sslrootcert del JDBC URL (F3).
+# NO VERIFICADO que el chart soporte extraVolumes/extraVolumeMounts —
+# re-verificar; si no, alternativa: caCerts/customCerts del propio chart.
+extraVolumes:
+  - name: platform-ca
+    configMap:
+      name: platform-ca
+extraVolumeMounts:
+  - name: platform-ca
+    mountPath: /platform-ca
+    readOnly: true
 
 # prometheusExporter DESHABILITADO (2026-12-02): su init container
 # inject-prometheus-exporter descarga jmx_prometheus_javaagent.jar de Maven
@@ -47,6 +61,14 @@ jdbcOverwrite:
 # del propio SonarQube (puerto 9000). Necesidad eliminable -> cero egress.
 prometheusExporter:
   enabled: false
+
+# TLS del servidor web :9000 (P1) — NO VERIFICADO: la ruta es sonar.web.httpsPort
+# + keystore PKCS12 generado en initContainer desde el Secret sonarqube-tls
+# (keytool/openssl a .p12 + sonar.web.httpsKeyStore*). Requiere verificar que el
+# chart admite extraInitContainers/extraVolumes y el valor exacto de las keys
+# sonar.web.* — si no se confirma, excepción resuelta por el mesh (F6):
+# jenkins→:9000 queda cubierto por mTLS ambient al enrollar devops-tools.
+# Cliente afectado: scanner Jenkins (sonar.token) — pasaría a https:// + CA.
 
 # Desactivar los tests (no necesarios en desarrollo)
 tests:

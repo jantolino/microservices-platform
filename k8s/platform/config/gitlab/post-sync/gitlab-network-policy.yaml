@@ -16,10 +16,10 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: networking
+              kubernetes.io/metadata.name: istio-system
           podSelector:
             matchLabels:
-              app.kubernetes.io/name: traefik
+              app.kubernetes.io/name: istio-ingressgateway
       ports:
         - port: 8080
         - port: 8181 # Si expones el SSH internal

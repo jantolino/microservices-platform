@@ -39,6 +39,19 @@ prometheus:
     # Receptor de remote write: el metrics-generator de Tempo envía métricas RED y service graph
     enableRemoteWriteReceiver: true
 
+    # TLS del servidor :9090 (P2) — PENDIENTE, flip coordinado en UN solo sync.
+    # El cert ya se emite (components/cert-manager/prometheus-server-tls.yaml).
+    # Bloque propuesto — campos NO VERIFICADO contra kube-prometheus-stack 94.3.0:
+    #   web:
+    #     tlsConfig:
+    #       cert: { secret: { name: prometheus-server-tls, key: tls.crt } }
+    #       keySecret: { name: prometheus-server-tls, key: tls.key }
+    # En el MISMO sync, obligatorio (si no, muere en silencio):
+    #   - grafana.additionalDataSources: url https:// + tlsAuthWithCACert +
+    #     CA montada (grafana.extraVolumes con CM platform-ca + $__file{}).
+    #   - tempo metricsGenerator.remoteWriteUrl → https + tls_config.ca_file.
+    #   - self-scrape: SM propio del stack con scheme https + tlsConfig.
+
     # Persistencia: Vital para no perder tus gráficas y datos al reiniciar pods
     storageSpec:
       volumeClaimTemplate:

@@ -1,0 +1,43 @@
+# trust-manager es un chart distinto de cert-manager (releaseName trust-manager, mismo ns):
+# lee el Secret platform-ca-tls y escribe los ConfigMap/Secret platform-ca en los ns
+# consumidores, todo vía API server. Sin esta CNP el default-deny del ns lo aísla y
+# NINGÚN cliente recibe la CA (verify-full fallaría en todos).
+# Puertos NO VERIFICADO contra el chart trust-manager (helm show values): webhook
+# 6443 (Service 443), readiness 6060, metrics 9402 — re-verificar antes del push.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: trust-manager-zero-trust
+  namespace: cert-manager
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: trust-manager
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "6443"
+              protocol: TCP
+            - port: "8443"   # API server de Minikube
+              protocol: TCP
+  ingress:
+    # Webhook de validación de Bundle: lo llama el API server
+    - fromEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+    # Probes del kubelet
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "6060"
+              protocol: TCP

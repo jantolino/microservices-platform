@@ -184,7 +184,7 @@ controller:
 
 ### 5.7 Ingress y servicio
 
-El servicio se mantiene como ClusterIP porque la exposición externa se realizará mediante un IngressRoute de Traefik (no se incluye en el chart). El bloque ingress.enabled: false evita que el chart cree su propio Ingress.
+El servicio se mantiene como ClusterIP porque la exposición externa se realizará mediante un HTTPRoute del Gateway de Istio (no se incluye en el chart). El bloque ingress.enabled: false evita que el chart cree su propio Ingress.
 
 ## 6. Integración con el Ecosistema
 
@@ -204,25 +204,25 @@ prometheus:
 
 Esto crea un ServiceMonitor que Prometheus Operator descubre automáticamente, exponiendo métricas de Jenkins en /prometheus.
 
-### 6.2 Traefik (Ingress)
+### 6.2 Gateway de Istio (HTTPRoute)
 
-Para exponer Jenkins externamente, se debe crear un IngressRoute en el directorio de ingresses de Traefik. Ejemplo:
+Para exponer Jenkins externamente, se debe crear un HTTPRoute en el directorio de ingresses del Gateway de Istio. Ejemplo:
 
 ```yaml
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: jenkins-ui-route
   namespace: devops-tools
-  labels:
-    part-of: microservices-platform
 spec:
-  entryPoints:
-    - web
-  routes:
-    - match: Host(`jenkins.dev.lab`)
-      kind: Rule
-      services:
+  parentRefs:
+    - name: platform-gateway
+      namespace: istio-system
+      sectionName: https
+  hostnames:
+    - jenkins.dev.lab
+  rules:
+    - backendRefs:
         - name: jenkins
           port: 8080
 ```
@@ -249,9 +249,9 @@ kubectl port-forward -n devops-tools svc/jenkins 8080:8080
 
 Abrir http://localhost:8080 en el navegador. Usar usuario admin y la contraseña definida (admin123 o la que se configuró).
 
-### 7.2 Ingress con Traefik
+### 7.2 Acceso por el Gateway de Istio
 
-Una vez creado el IngressRoute, acceder a http://jenkins.dev.lab (previo ajuste de DNS local).
+Una vez creado el HTTPRoute, acceder a http://jenkins.dev.lab (previo ajuste de DNS local).
 
 ### 7.3 Obtener la contraseña inicial (si no se definió en values)
 
@@ -356,7 +356,7 @@ helm uninstall jenkins -n devops-tools
 kubectl delete pvc -n devops-tools -l app.kubernetes.io/name=jenkins
 ```
 
-### 9.3 Eliminar ServiceMonitor e IngressRoute (si se crearon manualmente)
+### 9.3 Eliminar ServiceMonitor e HTTPRoute (si se crearon manualmente)
 
 ```bash
 kubectl delete servicemonitor jenkins -n devops-tools

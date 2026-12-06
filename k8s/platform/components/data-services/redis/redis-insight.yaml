@@ -1,3 +1,49 @@
+# Redis Insight 2.x NO tiene login de acceso a la UI (sus campos usuario/password son
+# para conectar a la base Redis). La protección es un nginx con basic-auth delante
+# (patrón oficial de redis.io, "Subpath proxy"), con el htpasswd del Secret
+# redis-insight-auth (clave `users`, creado por config/redis-insight/redis-insight-auth.yaml).
+# Redis Insight escucha solo en 127.0.0.1:5540; el Service apunta a nginx (8080).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-insight-nginx
+  namespace: data-services
+  labels:
+    app.kubernetes.io/name: redis-insight
+    part-of: microservices-platform
+data:
+  nginx.conf: |
+    pid /tmp/nginx.pid;
+    worker_processes 1;
+    events { worker_connections 256; }
+    http {
+      client_body_temp_path /tmp/client_temp;
+      proxy_temp_path       /tmp/proxy_temp;
+      fastcgi_temp_path     /tmp/fastcgi_temp;
+      uwsgi_temp_path       /tmp/uwsgi_temp;
+      scgi_temp_path        /tmp/scgi_temp;
+      access_log /dev/stdout;
+      error_log  /dev/stderr warn;
+      map $http_upgrade $connection_upgrade { default upgrade; '' close; }
+      server {
+        listen 8080;
+        location = /api/health/ {
+          auth_basic off;
+          proxy_pass http://127.0.0.1:5540;
+        }
+        location / {
+          auth_basic "redis-insight";
+          auth_basic_user_file /etc/nginx/auth/users;
+          proxy_pass http://127.0.0.1:5540;
+          proxy_http_version 1.1;
+          proxy_set_header Host $host;
+          proxy_set_header Upgrade $http_upgrade;
+          proxy_set_header Connection $connection_upgrade;
+          proxy_read_timeout 900;
+        }
+      }
+    }
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -32,12 +78,8 @@ spec:
           env:
             - name: RI_APP_PORT
               value: "5540"
-          readinessProbe:
-            httpGet:
-              path: /api/health/
-              port: http
-            initialDelaySeconds: 10
-            periodSeconds: 15
+            - name: RI_APP_HOST
+              value: "127.0.0.1"
           resources:
             requests:
               cpu: 50m
@@ -48,9 +90,52 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+        - name: auth-proxy
+          image: nginxinc/nginx-unprivileged:1.27-alpine   # NO VERIFICADO tag vigente
+          ports:
+            - name: web
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /api/health/
+              port: web
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 64Mi
+          volumeMounts:
+            - name: nginx-conf
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+            - name: auth
+              mountPath: /etc/nginx/auth
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
       volumes:
         # Las conexiones guardadas en la UI se pierden al reiniciar el pod (sin PVC a propósito)
         - name: data
+          emptyDir: {}
+        - name: nginx-conf
+          configMap:
+            name: redis-insight-nginx
+        - name: auth
+          secret:
+            secretName: redis-insight-auth
+            items:
+              - key: users
+                path: users
+        - name: tmp
           emptyDir: {}
 ---
 apiVersion: v1
@@ -68,4 +153,4 @@ spec:
   ports:
     - name: http
       port: 5540
-      targetPort: http
+      targetPort: web

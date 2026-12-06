@@ -1,6 +1,6 @@
 # Mínimo de arranque: Mailpit no necesita egress (no reenvía correo fuera del cluster).
 # DNS ya viene de Foundation (clusterwide-dns-allowlist).
-# Post-deploy en config/mailpit/: UI de Traefik (NP nativa, migración pendiente)
+# Post-deploy en config/mailpit/: UI de istio-ingressgateway (NP nativa, migración pendiente)
 # y ingress SMTP de consumidores (mailpit-smtp-network-policy.yaml).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy

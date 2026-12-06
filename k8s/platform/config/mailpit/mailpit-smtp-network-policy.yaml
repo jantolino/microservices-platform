@@ -1,6 +1,6 @@
 # Ingress SMTP de Mailpit (post-deploy): productores de correo de la
 # plataforma. Complementa mailpit-zero-trust en components/ (DNS + probes)
-# y la NP nativa de UI Traefik en este mismo kustomization.
+# y la NP nativa de UI istio-ingressgateway en este mismo kustomization.
 # Egress del lado cliente: cada consumidor con su propia regla
 # (ej. Alertmanager -> Mailpit en config/prometheus-stack/).
 apiVersion: cilium.io/v2

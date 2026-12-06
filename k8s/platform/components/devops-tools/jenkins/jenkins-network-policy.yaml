@@ -1,7 +1,7 @@
 # Zero-trust de Jenkins (arranque): CNP del controller — estándar de la
 # plataforma. BOOT: probes host, egress kube-apiserver (crea agent pods),
 # DNS L7 y FQDNs del UC/plugins (el init container descarga plugins).
-# Post-deploy en config/jenkins/jenkins-network-policy.yaml: UI/API (Traefik),
+# Post-deploy en config/jenkins/jenkins-network-policy.yaml: UI/API (istio-ingressgateway),
 # métricas (Prometheus), JNLP de agentes, webhooks GitLab/SonarQube, egress
 # a GitLab/SonarQube/Nexus y el egress de los agent pods.
 # El bloque DNS repite **.cluster.local para no anular el filtro
@@ -25,7 +25,7 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
-    # UI/API (Traefik), métricas (Prometheus), JNLP de agentes (50000) y
+    # UI/API (istio-ingressgateway), métricas (Prometheus), JNLP de agentes (50000) y
     # webhooks de GitLab/SonarQube van en config/jenkins/ (post-deploy)
   egress:
     # 4. kube-apiserver (el plugin kubernetes crea los agent pods vía API)

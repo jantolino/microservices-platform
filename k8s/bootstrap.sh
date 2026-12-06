@@ -1,6 +1,7 @@
 #!/bin/bash
 # bootstrap.sh
-# Script de bootstrap para desplegar la plataforma base (Foundation, ArgoCD y Vault). Redis ya no se instala aquí: es un componente GitOps (Application redis, wave 06).
+# Script de bootstrap para desplegar la plataforma base (Foundation, ArgoCD y Vault). El edge es el
+# Gateway de Istio (Traefik retirado: cleanup_legacy_traefik elimina sus restos del cluster). Redis ya no se instala aquí: es un componente GitOps (Application redis, wave 06).
 # Ejecutar desde la raíz del repositorio: ./k8s/bootstrap/bootstrap.sh
 
 set -e  # Detener el script si cualquier comando falla
@@ -303,6 +304,57 @@ restart_vault_config_operator() {
     log_success "Vault Config Operator reiniciado."
 }
 
+# ============================================
+# Limpieza de Traefik (retirado: el edge es el Gateway de Istio)
+# ============================================
+# Idempotente: en una instalación limpia no encuentra nada. Las apps config-* de temp/ no
+# las gestiona el root app, así que sin esto quedarían huérfanas en el cluster.
+delete_argocd_app() {
+    local app=$1 cascade=${2:-true}
+    kubectl get application "$app" -n "$NAMESPACE_ARGOCD" &>/dev/null || return 0
+    if [ "$cascade" == "false" ]; then
+        # Sin cascada: conserva los recursos que ahora pertenecen a otra Application
+        kubectl patch application "$app" -n "$NAMESPACE_ARGOCD" --type=merge -p '{"metadata":{"finalizers":null}}' >/dev/null 2>&1 || true
+        kubectl delete application "$app" -n "$NAMESPACE_ARGOCD" --wait=false >/dev/null 2>&1 || true
+        log_info "Application $app eliminada (sin cascada)."
+        return 0
+    fi
+    if ! kubectl delete application "$app" -n "$NAMESPACE_ARGOCD" --timeout=120s >/dev/null 2>&1; then
+        kubectl patch application "$app" -n "$NAMESPACE_ARGOCD" --type=merge -p '{"metadata":{"finalizers":null}}' >/dev/null 2>&1 || true
+        kubectl delete application "$app" -n "$NAMESPACE_ARGOCD" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+    fi
+    log_info "Application $app eliminada."
+}
+
+cleanup_legacy_traefik() {
+    kubectl get crd applications.argoproj.io &>/dev/null || return 0
+    log_info "Limpiando restos de Traefik (si existen)..."
+
+    # config-platform-tls: sin cascada. Sus platform-ca (Certificate + ClusterIssuers) ahora
+    # los gestiona la Application cert-manager; con cascada se borrarían y la CA se re-emitiría.
+    delete_argocd_app config-platform-tls false
+    delete_argocd_app config-traefik
+    delete_argocd_app traefik
+
+    if namespace_exists networking; then
+        kubectl delete namespace networking --wait=false >/dev/null 2>&1 || true
+        log_info "Namespace networking eliminado."
+    fi
+
+    local crd
+    for crd in $(kubectl get crd -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null | grep -E 'traefik\.(io|containo\.us)$' || true); do
+        kubectl delete crd "$crd" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+        log_info "CRD $crd eliminado."
+    done
+    local kind item
+    for kind in clusterrole clusterrolebinding ingressclass; do
+        for item in $(kubectl get "$kind" -o name 2>/dev/null | grep -i traefik || true); do
+            kubectl delete "$item" --ignore-not-found >/dev/null 2>&1 || true
+        done
+    done
+    log_success "Restos de Traefik eliminados."
+}
+
 # Llamar a la validación al inicio del script (justo después de las configuraciones iniciales)
 validate_tools
 
@@ -394,6 +446,8 @@ kubectl wait --for=condition=ready --timeout=180s -n "$NAMESPACE_ARGOCD" pod -l 
 # Fase 3: Plataforma GitOps + Vault
 # ============================================
 log_info "=== FASE 3: Aplicando App of Apps e inicializando Vault ==="
+
+cleanup_legacy_traefik
 
 kubectl apply -f "$ROOT_APP"
 log_success "App of Apps aplicada. ArgoCD desplegará los componentes por waves."

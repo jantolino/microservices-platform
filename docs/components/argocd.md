@@ -5,7 +5,7 @@
 
 # ArgoCD – Gestión GitOps de despliegues en Kubernetes
 
-ArgoCD es una herramienta de entrega continua declarativa (GitOps) que sincroniza el estado deseado de las aplicaciones definido en repositorios Git con el estado real del clúster de Kubernetes. En este proyecto se despliega en el namespace `devops-tools` con una configuración minimalista, utilizando Redis externo y exponiendo tanto la interfaz web como el CLI a través de Traefik.
+ArgoCD es una herramienta de entrega continua declarativa (GitOps) que sincroniza el estado deseado de las aplicaciones definido en repositorios Git con el estado real del clúster de Kubernetes. En este proyecto se despliega en el namespace `devops-tools` con una configuración minimalista, utilizando Redis externo y exponiendo tanto la interfaz web como el CLI a través del Gateway de Istio.
 
 ## 📖 Tabla de Contenidos
 
@@ -51,7 +51,7 @@ La instalación se realiza con el chart oficial `argo/argo-cd`, desactivando com
 | Helm | v3.18.3+ |
 | Namespace `devops-tools` | Debe existir (se crea automáticamente con `--create-namespace`) |
 | Redis externo | Servicio accesible en `redis.event-management.svc.cluster.local:6379` (sin autenticación) |
-| Traefik | Ingress controller activo (para exponer la interfaz web y CLI) |
+| el Gateway de Istio | Gateway de Istio activo (para exponer la interfaz web y CLI) |
 | Archivos `argocd-values.yaml` y `argocd-ingress-route.yaml` | Disponibles en el directorio de trabajo |
 
 ---
@@ -123,11 +123,11 @@ server:
       memory: 512Mi
 ```
 
-Se desactiva el Ingress automático para delegar la exposición en Traefik.
+Se desactiva el Ingress automático para delegar la exposición en el Gateway de Istio.
 
-El servicio se mantiene como ClusterIP; Traefik enrutará el tráfico externo.
+El servicio se mantiene como ClusterIP; el Gateway de Istio enrutará el tráfico externo.
 
-El flag --insecure permite que el servidor acepte conexiones HTTP (sin TLS) ya que la terminación TLS se realiza en Traefik (si se configura) o se usa HTTP directamente.
+El flag --insecure permite que el servidor acepte conexiones HTTP (sin TLS) ya que la terminación TLS se realiza en el Gateway de Istio o se usa HTTP directamente.
 
 Los recursos se ajustan a valores reducidos para evitar sobrecarga del clúster.
 
@@ -185,50 +185,42 @@ repo-server:
 
 Valores ajustados para un clúster de 28 GB, suficientes para operaciones normales de sincronización.
 
-### 5.6 IngressRoute para Traefik
+### 5.6 HTTPRoute paral Gateway de Istio
 
 El archivo argocd-ingress-route.yaml expone ArgoCD externamente:
 
 ```yaml
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: argocd-server
   namespace: devops-tools
-  labels:
-    part-of: microservices-platform
 spec:
-  entryPoints:
-    - web                     # Puerto 80 (sin TLS)
-  routes:
-    - kind: Rule
-      match: Host(`argocd.desarrollo`)
-      priority: 10
-      services:
+  parentRefs:
+    - name: platform-gateway
+      namespace: istio-system
+      sectionName: https
+  hostnames:
+    - argocd.dev.lab
+  rules:
+    - backendRefs:
         - name: argocd-server
           port: 80
-    - kind: Rule
-      match: Host(`argocd.desarrollo`) && Headers(`Content-Type`, `application/grpc`)
-      priority: 11
-      services:
-        - name: argocd-server
-          port: 80
-          scheme: h2c         # Necesario para tráfico gRPC (CLI)
 ```
 
-Se utilizan dos reglas:
+Una sola regla atiende tanto la web/API como el gRPC del CLI.
 
-La primera (prioridad 10) maneja el tráfico web/API (HTTP/1.1).
+Para que el gateway hable HTTP/2 con `argocd-server` (lo que antes hacía `scheme: h2c`), el repo incluye `config/argocd/argocd-destination-rule.yaml` con `h2UpgradePolicy: UPGRADE` (NO VERIFICADO en cluster; si el CLI falla, usar `argocd --grpc-web`).
 
-La segunda (prioridad 11) identifica peticiones con cabecera Content-Type: application/grpc (gRPC) y las enruta con scheme: h2c (HTTP/2 sin TLS), permitiendo que el CLI de ArgoCD funcione correctamente.
+El TLS lo termina el listener `https` de `platform-gateway` con el wildcard `*.dev.lab` (cert-manager).
 
-No se incluye TLS porque el Traefik actual no tiene configurado un certResolver. Para habilitar HTTPS, sería necesario añadir un bloque tls y definir el certResolver en Traefik.
+Las credenciales y el acceso siguen igual: usuario `admin` y la contraseña del secret inicial.
 
 ## 6. Integración con el Ecosistema
 
-### 6.1 Traefik (Ingress)
+### 6.1 Gateway de Istio (HTTPRoute)
 
-Una vez aplicado el IngressRoute, se puede acceder a ArgoCD a través de http://argocd.desarrollo (previo ajuste de DNS local). El CLI también se conecta mediante gRPC sin configuración adicional.
+Una vez aplicado el HTTPRoute, se puede acceder a ArgoCD a través de https://argocd.dev.lab (previo ajuste de DNS local). El CLI también se conecta mediante gRPC (ver la nota de HTTP/2 arriba).
 
 ### 6.2 Prometheus
 
@@ -279,9 +271,9 @@ kubectl port-forward -n devops-tools svc/argocd-server 8080:80
 
 Acceder a http://localhost:8080 con usuario admin y la contraseña obtenida.
 
-### 7.3 Ingress con Traefik
+### 7.3 Acceso por el Gateway de Istio
 
-Una vez aplicado el IngressRoute, acceder a http://argocd.desarrollo. Credenciales: admin / contraseña del secret.
+Una vez aplicado el HTTPRoute, acceder a https://argocd.dev.lab. Credenciales: admin / contraseña del secret.
 
 ### 7.4 Acceso mediante CLI
 
@@ -320,7 +312,7 @@ kubectl rollout restart deployment argocd-server -n devops-tools
 
 **No se puede iniciar sesión en la web:** Verificar que la contraseña se haya obtenido correctamente del secret. Si el secret no existe, puede deberse a que la instalación no se completó; revisar los logs de argocd-server.
 
-**El CLI no se conecta:** Asegurar que la segunda regla del IngressRoute esté activa y que scheme: h2c esté presente. Probar conectividad gRPC con argocd login --grpc-web.
+**El CLI no se conecta:** Asegurar que la segunda regla del HTTPRoute esté activa y que scheme: h2c esté presente. Probar conectividad gRPC con argocd login --grpc-web.
 
 **Error de conexión a Redis:** Comprobar que el servicio redis.event-management.svc.cluster.local exista y sea accesible desde el namespace devops-tools:
 

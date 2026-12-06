@@ -1,0 +1,38 @@
+# Cert TLS del servidor PostgreSQL (CNPG Cluster "postgres", :5432).
+# El Secret postgres-tls lo referencia Cluster.spec.certificates.serverTLSSecret
+# (postgresql-values.yaml). pg_hba pasa a hostssl (F2 dual: host+hostssl; F4 solo hostssl).
+# SANs: services postgres-rw/-ro/-r + headless de instancias.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: postgres-tls
+  namespace: data-services
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  secretName: postgres-tls
+  duration: 8760h
+  renewBefore: 720h
+  commonName: postgres-rw.data-services.svc.cluster.local
+  dnsNames:
+    - postgres-rw
+    - postgres-rw.data-services
+    - postgres-rw.data-services.svc
+    - postgres-rw.data-services.svc.cluster.local
+    - postgres-ro
+    - postgres-ro.data-services
+    - postgres-ro.data-services.svc
+    - postgres-ro.data-services.svc.cluster.local
+    - postgres-r
+    - postgres-r.data-services
+    - postgres-r.data-services.svc
+    - postgres-r.data-services.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: platform-ca-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io

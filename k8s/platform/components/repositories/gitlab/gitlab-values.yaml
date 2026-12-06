@@ -8,7 +8,7 @@ global:
 
   hosts:
     domain: dev.lab
-    https: true   # TLS termina en Traefik (websecure); GitLab genera URLs https://
+    https: true   # TLS termina en el Gateway de Istio (listener https); GitLab genera URLs https://
 
   # Sin MinIO: el PoC usa storage local (Gitaly) y no almacena objetos
   minio:
@@ -17,8 +17,9 @@ global:
   # Chart 10.x: Gateway API es el routing path por defecto y su flag
   # configureCertmanager tiene default true -> el chart renderiza el subchart
   # certmanager-issuer (Issuer ACME de Let's Encrypt) y helm template aborta
-  # con "You must provide an email". La plataforma no usa ni Gateway API ni
-  # LE (routing = Traefik IngressRoute directo al Service; TLS = CA propia).
+  # con "You must provide an email". La plataforma no usa el Gateway API
+  # empaquetado del chart ni LE (routing = HTTPRoute del Gateway de Istio directo al
+  # Service; TLS = CA propia).
   # Además la dependencia envoy-gateway tiene condición PROPIA separada
   # (global.gatewayApi.installEnvoy, default true — ver Chart.yaml 10.x):
   # sin este flag se despliega igualmente y su job certgen intenta crear
@@ -53,8 +54,16 @@ global:
     password:
       secret: gitlab-postgres-password
       key: password
-    # Opcional: ajustar si usas SSL (en desarrollo no es necesario)
-    sslmode: disable
+    # TLS de aplicación (F3): verify-full contra la CA de la plataforma.
+    # global.psql.ssl.secret/keyMapping: el Secret platform-ca-secret lo
+    # materializa trust-manager en este ns (Bundle platform-ca-secret,
+    # components/cert-manager/ca-configmaps.yaml). NO VERIFICADO los nombres
+    # exactos de campo en chart 10.6.3 — re-verificar con helm show values.
+    sslmode: verify-full
+    ssl:
+      secret: platform-ca-secret
+      keyMapping:
+        sslrootcert: sslrootcert.pem
 
   metrics:
     enabled: true
@@ -85,7 +94,7 @@ registry:
 
 # Cert-manager empaquetado del chart: su default (install: true) despliega un
 # cert-manager paralelo en repositories cuyo webhook colisiona con el de la
-# plataforma (wave 00). TLS termina en Traefik (wildcard) y GitLab no gestiona
+# plataforma (wave 00). TLS termina en el Gateway de Istio (wildcard) y GitLab no gestiona
 # certificados: no se necesita.
 installCertmanager: false
 
@@ -116,7 +125,7 @@ gitlab:
     minReplicas: 1
     maxReplicas: 1
     ingress:
-      enabled: false   # nginx-ingress no existe; Traefik IngressRoute hace el routing
+      enabled: false   # nginx-ingress no existe; el HTTPRoute del Gateway de Istio hace el routing
     resources:
       requests:
         cpu: 100m

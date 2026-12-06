@@ -1,0 +1,24 @@
+# Chart genérico `gateway` con releaseName istio-ingressgateway: edge humano *.dev.lab
+# (reemplaza a Traefik). Termina TLS con el wildcard platform-tls (cert-manager, ns
+# istio-system) declarado en gateway.yaml. Claves NO VERIFICADO (helm show values).
+replicaCount: 1
+
+autoscaling:
+  enabled: false
+
+# Despliegue MANUAL del Gateway API (gateway.yaml usa spec.addresses Hostname → este
+# Service): istiod no auto-provisiona otro Deployment y asocia este pod al Gateway por
+# esta label. NO VERIFICADO el nombre exacto de la label (docs Istio, "manual deployment").
+labels:
+  istio.io/gateway-name: platform-gateway
+
+service:
+  type: LoadBalancer   # minikube tunnel, como el Service de Traefik que reemplaza
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

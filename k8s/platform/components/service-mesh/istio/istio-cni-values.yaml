@@ -1,0 +1,18 @@
+# Chart `cni` (carpeta istio-cni del repo istio/istio). Redirección de tráfico ambient
+# (DaemonSet host-network, 1 pod por nodo). Claves NO VERIFICADO (helm show values).
+profile: ambient
+
+# COEXISTENCIA CILIUM ↔ ISTIO CNI — NO VERIFICADO (F6 lo exige verificar, no asumir):
+#  - Cilium NO debe reclamar exclusividad del directorio CNI: `cni.exclusive: false`
+#    en la config de Cilium (no está en este repo — verificar en el cluster).
+#  - Con kube-proxy replacement de Cilium: `socketLB.hostNamespaceOnly: true`
+#    (si no, el socket-LB de Cilium se salta la redirección de ztunnel).
+#  - Istio-cni se encadena (chaining) tras Cilium; verificar el orden del conflist.
+cni:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi

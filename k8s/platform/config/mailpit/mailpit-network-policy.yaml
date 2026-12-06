@@ -12,13 +12,13 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # Traefik: UI web de Mailpit (puerto del pod 8025)
+    # istio-ingressgateway: UI web de Mailpit (puerto del pod 8025)
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: networking
+              kubernetes.io/metadata.name: istio-system
           podSelector:
             matchLabels:
-              app.kubernetes.io/name: traefik
+              app.kubernetes.io/name: istio-ingressgateway
       ports:
         - port: 8025

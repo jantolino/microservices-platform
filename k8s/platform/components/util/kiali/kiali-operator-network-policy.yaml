@@ -1,0 +1,26 @@
+# El operador de Kiali (ns kiali-operator, chart distinto del CR de Kiali) solo habla
+# con el API server: reconcilia el CR y crea/gestiona los recursos de Kiali en monitoring.
+# Selector NO VERIFICADO contra el chart (label app.kubernetes.io/name del Deployment).
+# Sin probes ni ingress: el chart del operador no expone Services.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kiali-operator-zero-trust
+  namespace: kiali-operator
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: kiali-operator
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "6443"
+              protocol: TCP
+            - port: "8443"   # API server de Minikube
+              protocol: TCP

@@ -1,0 +1,34 @@
+# Cert TLS del servidor Prometheus (:9090) — emitido ya (aditivo, nadie lo consume).
+# ACTIVACIÓN PENDIENTE (P2, flip coordinado requerido en el mismo sync):
+#   1. prometheusSpec.web.tlsConfig en prometheus-stack-values.yaml (campo nativo
+#      del Prometheus CR — ver bloque NO VERIFICADO comentado allí).
+#   2. Grafana datasource → https + CA (additionalDataSources + $__file).
+#   3. Tempo metricsGenerator.remoteWriteUrl → https + tls_config.ca_file.
+#   4. Self-scrape de Prometheus → SM con scheme https + tlsConfig.
+# Activar el server sin (2)-(4) mata datasource y remote-write EN SILENCIO.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: prometheus-server-tls
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  secretName: prometheus-server-tls
+  duration: 8760h
+  renewBefore: 720h
+  commonName: prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local
+  dnsNames:
+    - prometheus-kube-prometheus-prometheus
+    - prometheus-kube-prometheus-prometheus.monitoring
+    - prometheus-kube-prometheus-prometheus.monitoring.svc
+    - prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: platform-ca-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io

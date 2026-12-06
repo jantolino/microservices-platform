@@ -1,6 +1,6 @@
 # Red mínima de arranque del chart kube-prometheus-stack 84.5.0 (releaseName prometheus).
 # DNS lo concede la CCNP dns-allowlist-clusterwide (L7); una regla L4 aquí lo anularía.
-# Los scrapes, las UIs (Traefik) y los datasources se añaden en k8s/platform/config/prometheus-stack/.
+# Los scrapes, las UIs (istio-ingressgateway) y los datasources se añaden en k8s/platform/config/prometheus-stack/.
 # 1. Jobs admission-create/patch: hooks PreSync/PostSync de Argo CD, que se ejecutan antes de aplicar
 #    el resto de recursos; su netpol también es PreSync (wave anterior). Se seleccionan por "app"
 #    porque comparten app.kubernetes.io/name con el operador.

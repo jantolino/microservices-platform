@@ -1,5 +1,5 @@
 # Mínimo de arranque: Headlamp (inCluster) necesita hablar con el API server.
-# DNS ya viene de Foundation (allow-dns). La entrada desde Traefik va en config/headlamp/.
+# DNS ya viene de Foundation (allow-dns). La entrada desde istio-ingressgateway va en config/headlamp/.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

@@ -1,0 +1,54 @@
+# Distribución de la CA pública de la plataforma a los namespaces consumidores.
+# trust-manager (misma Application, wave 0 en el chart) materializa un ConfigMap
+# `platform-ca` con ca.crt en cada ns listado — los clientes lo montan para
+# verificar los certs de los servidores (verify-full / certificateAuthorities /
+# tls.ca). La CA es pública: ConfigMap, jamás Vault/ESO.
+# Sync-wave 3: tras los Certificates (wave 2) — aunque el Bundle solo lee el
+# Secret platform-ca-tls (wave 1), el orden documenta la dependencia real.
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
+metadata:
+  name: platform-ca
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  sources:
+    - secret:
+        name: platform-ca-tls
+        key: ca.crt
+  target:
+    configMap:
+      key: ca.crt
+    namespaceSelector:
+      matchNames:
+        # Namespaces con clientes de flujos TLS internos (matriz F0)
+        - monitoring      # dashboards/fluent-bit→OpenSearch, tempo→Prometheus, grafana
+        - data-services   # postgres-app-init→pg, redis-insight→redis, futuros amqp
+        - repositories    # gitlab→pg, nexus→pg
+        - devops-tools    # sonarqube→pg, jenkins→sonar:9000 (P1)
+        - notifications   # futuros clientes SMTP/mailpit
+        - microservices   # consumidores amqp/pg futuros
+---
+# Mismo CA pero como SECRET — GitLab solo acepta Secret en global.psql.ssl.secret.
+# Nombre distinto (platform-ca-secret) para no colisionar con los Secrets TLS.
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
+metadata:
+  name: platform-ca-secret
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  sources:
+    - secret:
+        name: platform-ca-tls
+        key: ca.crt
+  target:
+    secret:
+      key: sslrootcert.pem
+    namespaceSelector:
+      matchNames:
+        - repositories    # gitlab global.psql.ssl.secret

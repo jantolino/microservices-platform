@@ -4,7 +4,7 @@
 #   app.kubernetes.io/name: <chart> + app.kubernetes.io/instance: <release>.
 # Regla de verificación: kubectl get pod <x> -o jsonpath='{.metadata.labels}' tras el despliegue.
 # DNS lo concede la CCNP dns-allowlist-clusterwide (L7); una regla L4 aquí lo anularía.
-# Las reglas del lado cliente (Traefik, Prometheus, Fluent Bit) viven en config/<componente>/.
+# Las reglas del lado cliente (istio-ingressgateway, Prometheus, Fluent Bit) viven en config/<componente>/.
 ---
 # 1. OpenSearch (STS opensearch-cluster-master): solo acepta logs, consultas y scrape
 apiVersion: cilium.io/v2
@@ -64,7 +64,7 @@ spec:
         - ports:
             - port: "5601"
               protocol: TCP
-    # UI de Traefik y scrape futuro de Prometheus van en config/opensearch/ (post-deploy)
+    # UI de istio-ingressgateway y scrape futuro de Prometheus van en config/opensearch/ (post-deploy)
   egress:
     # Consultas al backend OpenSearch (HTTP 9200, sin plugin de seguridad)
     - toEndpoints:

@@ -1,7 +1,7 @@
-# Flujos post-deploy de SonarQube: UI/API por Traefik, scrape de Prometheus,
+# Flujos post-deploy de SonarQube: UI/API por istio-ingressgateway, scrape de Prometheus,
 # push del scanner de Jenkins y egress del webhook de quality gate hacia Jenkins.
 # Complementa sonarqube-zero-trust en components/ (egress Postgres + DNS + probes).
-# Egress del lado cliente: traefik-to-sonarqube y prometheus-scrape-network-policy.
+# Egress del lado cliente: istio-ingressgateway (istio-system exento: sin egress CNP) y prometheus-scrape-network-policy.
 # Ingress del lado Jenkins del webhook: config/jenkins/jenkins-network-policy.yaml.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -16,11 +16,11 @@ spec:
       app: sonarqube
       release: sonarqube
   ingress:
-    # UI/API desde Traefik (IngressRoute en este kustomization)
+    # UI/API desde istio-ingressgateway (IngressRoute en este kustomization)
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: networking
-            app.kubernetes.io/name: traefik
+            k8s:io.kubernetes.pod.namespace: istio-system
+            app.kubernetes.io/name: istio-ingressgateway
       toPorts:
         - ports:
             - port: "9000"

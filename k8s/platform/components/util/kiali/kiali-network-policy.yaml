@@ -1,0 +1,36 @@
+# Red mínima de arranque de Kiali (pod en monitoring, creado por el operador a partir del
+# CR). Selectores y puertos NO VERIFICADO (labels del Deployment/Service que genera el
+# operador): server 20001, healthz /kiali/healthz. DNS lo concede la CCNP
+# dns-allowlist-clusterwide (L7). La entrada desde el gateway y las salidas a Prometheus
+# e istiod van en config/kiali/kiali-network-policy.yaml (post-deploy).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kiali-zero-trust
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: kiali
+  ingress:
+    # Probes del kubelet
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "20001"
+              protocol: TCP
+  egress:
+    # API server (lectura de recursos de Istio y del cluster)
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "6443"
+              protocol: TCP
+            - port: "8443"   # API server de Minikube
+              protocol: TCP

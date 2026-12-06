@@ -1,17 +1,18 @@
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: mailpit-ui-route
   namespace: notifications
   labels:
     part-of: microservices-platform
 spec:
-  entryPoints:
-    - websecure
-  tls: {}   # usa el TLSStore default (cert *.dev.lab)
-  routes:
-    - match: Host(`mailpit.dev.lab`)
-      kind: Rule
-      services:
+  parentRefs:
+    - name: platform-gateway
+      namespace: istio-system
+      sectionName: https
+  hostnames:
+    - mailpit.dev.lab
+  rules:
+    - backendRefs:
         - name: mailpit-http
           port: 8025

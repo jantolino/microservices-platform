@@ -1,0 +1,17 @@
+# Valores para trust-manager (chart jetstack) — distribuye ca.crt del CA de la
+# plataforma como ConfigMap `platform-ca` en cada namespace consumidor.
+# La CA interna es pública por diseño: ConfigMap, jamás Vault/ESO.
+# Trust namespace = donde vive el Secret fuente (platform-ca-tls): cert-manager.
+app:
+  trust:
+    namespace: cert-manager
+
+replicaCount: 1
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    cpu: 50m
+    memory: 128Mi

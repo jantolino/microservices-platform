@@ -1,9 +1,9 @@
-# Mesh CI/CD de Jenkins (post-deploy): UI/API por Traefik, scrape de
+# Mesh CI/CD de Jenkins (post-deploy): UI/API por istio-ingressgateway, scrape de
 # Prometheus, registro JNLP de agentes, webhooks de GitLab y SonarQube, y
 # egress del controller hacia GitLab/SonarQube/Nexus. Doc 2: egress de los
 # agent pods efímeros.
 # Complementa jenkins-zero-trust en components/ (probes, API server, DNS,
-# FQDNs del UC/plugins). Egress del lado cliente: traefik-to-jenkins,
+# FQDNs del UC/plugins). Egress del lado cliente: istio-ingressgateway (istio-system exento: sin egress CNP),
 # prometheus-scrape-network-policy, config/gitlab/post-sync (webhooks) y
 # config/sonarqube/ (quality gate). Ingress del lado servidor de los egress
 # del agente: config/sonarqube/ (9000) y config/nexus/ (8081) ya admiten;
@@ -20,11 +20,11 @@ spec:
     matchLabels:
       app.kubernetes.io/name: jenkins
   ingress:
-    # 1. UI/API desde Traefik (jenkins.dev.lab)
+    # 1. UI/API desde istio-ingressgateway (jenkins.dev.lab)
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: networking
-            app.kubernetes.io/name: traefik
+            k8s:io.kubernetes.pod.namespace: istio-system
+            app.kubernetes.io/name: istio-ingressgateway
       toPorts:
         - ports:
             - port: "8080"

@@ -1,17 +1,18 @@
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: alert-manager-ui-route
   namespace: monitoring
   labels:
     part-of: microservices-platform
 spec:
-  entryPoints:
-    - websecure
-  tls: {}   # usa el TLSStore default (cert *.dev.lab, wave 19)
-  routes:
-    - match: Host(`alertmanager.dev.lab`)
-      kind: Rule
-      services:
+  parentRefs:
+    - name: platform-gateway
+      namespace: istio-system
+      sectionName: https
+  hostnames:
+    - alertmanager.dev.lab
+  rules:
+    - backendRefs:
         - name: prometheus-kube-prometheus-alertmanager
           port: 9093

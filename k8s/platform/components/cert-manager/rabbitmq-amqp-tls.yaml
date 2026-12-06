@@ -1,0 +1,34 @@
+# Cert TLS de RabbitMQ (AMQPS :5671 + mgmt HTTPS :15671) firmado por la CA.
+# NUEVO — el Secret lo referencia RabbitmqCluster.spec.tls.secretName (F2).
+# SANs: Service ClusterIP "rabbitmq" + headless "rabbitmq-headless" (peer
+# discovery interno del cluster, creado por el operator).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: rabbitmq-amqp-tls
+  namespace: data-services
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  secretName: rabbitmq-amqp-tls
+  duration: 8760h
+  renewBefore: 720h
+  commonName: rabbitmq.data-services.svc.cluster.local
+  dnsNames:
+    - rabbitmq
+    - rabbitmq.data-services
+    - rabbitmq.data-services.svc
+    - rabbitmq.data-services.svc.cluster.local
+    - rabbitmq-headless
+    - rabbitmq-headless.data-services
+    - rabbitmq-headless.data-services.svc
+    - rabbitmq-headless.data-services.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: platform-ca-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io

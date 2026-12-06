@@ -37,9 +37,24 @@ cluster:
   affinity:
     topologyKey: kubernetes.io/hostname
 
+  # TLS del servidor (F2): integración nativa CNPG — el operador monta el Secret
+  # como cert del servidor y activa ssl=on. serverTLSSecret lo emite
+  # cert-manager (components/cert-manager/postgres-tls.yaml); sin serverCASecret
+  # CNPG usa el ca.crt del propio Secret (la CA de la plataforma).
+  # NO VERIFICADO el passthrough cluster.certificates.* en el chart 0.9.0 —
+  # re-verificar contra helm show values del chart cluster.
+  certificates:
+    serverTLSSecret: postgres-tls
+
   postgresql:
     parameters:
       max_connections: "200"
+    # F2 dual: hostssl obliga TLS a los clientes de apps; el `host` plano de CNPG
+    # sigue activo hasta F4 (entradas propias van antes de las defaults y
+    # gobiernan por orden). F4: añadir `hostnossl all all all reject` para
+    # cerrar el plano.
+    pg_hba:
+      - "hostssl all all all scram-sha-256"
 
   monitoring:
     enabled: true

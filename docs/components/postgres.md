@@ -281,25 +281,25 @@ Ambos charts utilizan `commonLabels: part-of: microservices-platform` para ident
 
 **pgAdmin:** no expone métricas por defecto, pero se puede añadir un ServiceMonitor manual si se desea monitorizar su estado.
 
-### 7.2 Traefik (Ingress)
+### 7.2 Gateway de Istio (HTTPRoute)
 
-Para exponer pgAdmin externamente, cree un IngressRoute similar a otros componentes. Ejemplo:
+Para exponer pgAdmin externamente, cree un HTTPRoute similar a otros componentes. Ejemplo:
 
 ```yaml
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: pgadmin-ui-route
   namespace: data-services
-  labels:
-    part-of: microservices-platform
 spec:
-  entryPoints:
-    - web
-  routes:
-    - match: Host(`pgadmin.dev.lab`)
-      kind: Rule
-      services:
+  parentRefs:
+    - name: platform-gateway
+      namespace: istio-system
+      sectionName: https
+  hostnames:
+    - pgadmin.dev.lab
+  rules:
+    - backendRefs:
         - name: pgadmin-pgadmin4
           port: 80
 ```
@@ -346,7 +346,7 @@ Abrir http://localhost:8080. Credenciales: `admin@example.com` / `pgadmin123`.
 
 **Ingress (recomendado):**
 
-Una vez creado el IngressRoute, acceda a http://pgadmin.dev.lab.
+Una vez creado el HTTPRoute, acceda a http://pgadmin.dev.lab.
 
 ## 9. Guía de Operaciones Kubernetes
 

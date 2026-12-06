@@ -1,4 +1,4 @@
-# Redis Insight: entra solo desde Traefik (5540). El egress a Redis (6379) está
+# Redis Insight: entra solo desde istio-ingressgateway, al nginx basic-auth (8080). El egress a Redis (6379) está
 # en components/data-services/redis/redis-insight-network-policy.yaml
 # (CNP redis-insight-zero-trust, aplicada con el componente).
 apiVersion: cilium.io/v2
@@ -15,9 +15,9 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: networking
-            app.kubernetes.io/name: traefik
+            k8s:io.kubernetes.pod.namespace: istio-system
+            app.kubernetes.io/name: istio-ingressgateway
       toPorts:
         - ports:
-            - port: "5540"
+            - port: "8080"
               protocol: TCP

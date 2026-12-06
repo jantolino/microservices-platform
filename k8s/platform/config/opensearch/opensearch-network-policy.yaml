@@ -1,8 +1,8 @@
 # Flujos post-deploy de OpenSearch: envío de logs de Fluent Bit, scrape de
-# Prometheus, y UI de Dashboards por Traefik. Complementa opensearch-zero-trust
+# Prometheus, y UI de Dashboards por istio-ingressgateway. Complementa opensearch-zero-trust
 # y opensearch-dashboards-zero-trust en components/ (cluster + cliente interno).
 # Egress del lado cliente: config/fluent-bit-collector/fluent-bit-network-policy.yaml,
-# prometheus-scrape-network-policy y traefik-to-opensearch-dashboards.
+# prometheus-scrape-network-policy y istio-ingressgateway (istio-system exento: sin egress CNP).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -48,11 +48,11 @@ spec:
       app.kubernetes.io/name: opensearch-dashboards
       app.kubernetes.io/instance: opensearch-dashboards
   ingress:
-    # Traefik: UI (IngressRoute opensearch-dashboards.dev.lab, en este kustomization)
+    # istio-ingressgateway: UI (IngressRoute opensearch-dashboards.dev.lab, en este kustomization)
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: networking
-            app.kubernetes.io/name: traefik
+            k8s:io.kubernetes.pod.namespace: istio-system
+            app.kubernetes.io/name: istio-ingressgateway
       toPorts:
         - ports:
             - port: "5601"

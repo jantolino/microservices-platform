@@ -7,29 +7,30 @@ labels:
 # Un solo nodo: fuerza replicas=1 y discovery.type=single-node (evita bootstrap checks)
 singleNode: true
 
-# Plugin de seguridad ACTIVADO con los certificados DEMO que instala la imagen en el primer
-# arranque (HTTPS autofirmado, sin depender de cert-manager ni de config/platform-tls).
-# Credenciales por ESO desde Vault (secret/data/platform/monitoring/opensearch).
-# FASE 2 (tras aplicar config/platform-tls y config/opensearch -> Secret opensearch-node-tls):
-# sustituir los demo por los de la CA de la plataforma anadiendo aqui:
-#   secretMounts:
-#     - name: opensearch-node-tls
-#       secretName: opensearch-node-tls
-#       path: /usr/share/opensearch/config/certs
-#       defaultMode: 0644
-#   config:
-#     opensearch.yml: |
-#       cluster.name: opensearch-cluster
-#       network.host: 0.0.0.0
-#       plugins.security.ssl.transport.pemcert_filepath: certs/tls.crt
-#       plugins.security.ssl.transport.pemkey_filepath: certs/tls.key
-#       plugins.security.ssl.transport.pemtrustedcas_filepath: certs/ca.crt
-#       plugins.security.ssl.transport.enforce_hostname_validation: false
-#       plugins.security.ssl.http.enabled: true
-#       plugins.security.ssl.http.pemcert_filepath: certs/tls.crt
-#       plugins.security.ssl.http.pemkey_filepath: certs/tls.key
-#       plugins.security.ssl.http.pemtrustedcas_filepath: certs/ca.crt
-#       plugins.security.allow_default_init_securityindex: true
+# Plugin de seguridad ACTIVADO — FASE 2: certs de la CA de la plataforma.
+# El Secret opensearch-node-tls lo emite cert-manager (components/cert-manager,
+# sync-wave 2) ANTES de que el STS (wave 12) lo monte — sin deadlock.
+# Los certs demo de la imagen quedan sin uso. Credenciales por ESO desde Vault.
+secretMounts:
+  - name: opensearch-node-tls
+    secretName: opensearch-node-tls
+    path: /usr/share/opensearch/config/certs
+    defaultMode: 0644
+
+config:
+  opensearch.yml: |
+    cluster.name: opensearch-cluster
+    network.host: 0.0.0.0
+    plugins.security.ssl.transport.pemcert_filepath: certs/tls.crt
+    plugins.security.ssl.transport.pemkey_filepath: certs/tls.key
+    plugins.security.ssl.transport.pemtrustedcas_filepath: certs/ca.crt
+    plugins.security.ssl.transport.enforce_hostname_validation: false
+    plugins.security.ssl.http.enabled: true
+    plugins.security.ssl.http.pemcert_filepath: certs/tls.crt
+    plugins.security.ssl.http.pemkey_filepath: certs/tls.key
+    plugins.security.ssl.http.pemtrustedcas_filepath: certs/ca.crt
+    plugins.security.allow_default_init_securityindex: true
+
 protocol: https
 
 # Password inicial de admin desde Vault (patrón grafana-es). OpenSearch >= 2.12 la exige

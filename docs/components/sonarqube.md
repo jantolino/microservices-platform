@@ -4,7 +4,7 @@
 
 # SonarQube – Análisis estático de código para microservicios
 
-SonarQube es la plataforma de inspección continua de código que detecta bugs, vulnerabilidades y code smells en más de 30 lenguajes. Se despliega en el namespace `devops-tools` utilizando el chart oficial de SonarSource, conectándose a una base de datos PostgreSQL externa y exponiendo su interfaz a través de Traefik.
+SonarQube es la plataforma de inspección continua de código que detecta bugs, vulnerabilidades y code smells en más de 30 lenguajes. Se despliega en el namespace `devops-tools` utilizando el chart oficial de SonarSource, conectándose a una base de datos PostgreSQL externa y exponiendo su interfaz a través del Gateway de Istio.
 
 ## 📖 Tabla de Contenidos
 
@@ -29,7 +29,7 @@ SonarQube se integra en el pipeline de CI/CD (Jenkins) para garantizar la calida
 - **Histórico de métricas** para medir la evolución de la calidad.
 - **Integración con Jenkins** mediante el plugin de SonarQube o el escáner CLI.
 
-La instalación se realiza con el chart oficial `sonarqube/sonarqube`, utilizando la edición Community (gratuita), desactivando la base de datos embebida y usando PostgreSQL externo. Los recursos se ajustan a valores reducidos para el clúster de desarrollo, y la exposición se delega en Traefik.
+La instalación se realiza con el chart oficial `sonarqube/sonarqube`, utilizando la edición Community (gratuita), desactivando la base de datos embebida y usando PostgreSQL externo. Los recursos se ajustan a valores reducidos para el clúster de desarrollo, y la exposición se delega en el Gateway de Istio.
 
 ---
 
@@ -54,7 +54,7 @@ La instalación se realiza con el chart oficial `sonarqube/sonarqube`, utilizand
 | Namespace `devops-tools` | Debe existir (se crea automáticamente con `--create-namespace`) |
 | PostgreSQL externa | Instancia accesible en el mismo namespace con base de datos `sonarqube` y usuario `sonarqube` |
 | StorageClass | `standard` (u otro) disponible en el clúster |
-| Traefik | Ingress controller activo (para exponer la interfaz web) |
+| el Gateway de Istio | Gateway de Istio activo (para exponer la interfaz web) |
 | Archivos `sonarqube-values.yaml` y `sonarqube-ingress-route.yaml` | Disponibles en el directorio de trabajo |
 
 > **Nota:** SonarQube **no** incluye una base de datos embebida para producción. Es obligatorio usar PostgreSQL externo.
@@ -167,25 +167,25 @@ El archivo sonarqube-values.yaml personaliza la instalación para el entorno de 
 
 ## 6. Integración con el Ecosistema
 
-### 6.1 Traefik (Ingress)
+### 6.1 Gateway de Istio (HTTPRoute)
 
-Para exponer SonarQube externamente, se utiliza un IngressRoute (archivo sonarqube-ingress-route.yaml):
+Para exponer SonarQube externamente, se utiliza un HTTPRoute (archivo sonarqube-ingress-route.yaml):
 
 ```yaml
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: sonarqube-ui-route
   namespace: devops-tools
-  labels:
-    part-of: microservices-platform
 spec:
-  entryPoints:
-    - web
-  routes:
-    - match: Host(`sonarqube.dev.lab`)
-      kind: Rule
-      services:
+  parentRefs:
+    - name: platform-gateway
+      namespace: istio-system
+      sectionName: https
+  hostnames:
+    - sonarqube.dev.lab
+  rules:
+    - backendRefs:
         - name: sonarqube-sonarqube
           port: 9000
 ```
@@ -249,9 +249,9 @@ kubectl port-forward -n devops-tools svc/sonarqube-sonarqube 9000:9000
 
 Acceder a http://localhost:9000 con las credenciales anteriores.
 
-### 7.3 Ingress con Traefik
+### 7.3 Acceso por el Gateway de Istio
 
-Una vez aplicado el IngressRoute, acceder a http://sonarqube.dev.lab.
+Una vez aplicado el HTTPRoute, acceder a http://sonarqube.dev.lab.
 
 ## 8. Guía de Operaciones Kubernetes
 

@@ -1,27 +1,21 @@
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
+# argocd.dev.lab vía el Gateway de Istio (sustituye al IngressRoute de Traefik).
+# UI + gRPC (CLI) comparten host y backend: el gateway necesita HTTP/2 hacia el backend
+# para gRPC → ver argocd-destination-rule.yaml (UPGRADE a h2; antes: scheme h2c en Traefik).
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: argocd-server
   namespace: argocd
   labels:
     part-of: microservices-platform
 spec:
-  entryPoints:
-    - websecure
-  tls: {}   # usa el TLSStore default (cert *.dev.lab, wave 19)
-  routes:
-    # Regla para el tráfico web (UI)
-    - kind: Rule
-      match: Host(`argocd.dev.lab`)
-      priority: 10
-      services:
+  parentRefs:
+    - name: platform-gateway
+      namespace: istio-system
+      sectionName: https
+  hostnames:
+    - argocd.dev.lab
+  rules:
+    - backendRefs:
         - name: argocd-server
           port: 80
-    # Regla para el tráfico gRPC (CLI)
-    - kind: Rule
-      match: Host(`argocd.dev.lab`) && Header(`Content-Type`, `application/grpc`)
-      priority: 11
-      services:
-        - name: argocd-server
-          port: 80
-          scheme: h2c        # Necesario para que Traefik entienda gRPC

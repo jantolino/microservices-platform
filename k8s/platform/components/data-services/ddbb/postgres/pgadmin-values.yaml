@@ -22,8 +22,22 @@ serverDefinitions:
       Port: 5432
       Username: "postgres"
       Host: "postgres-rw.data-services.svc.cluster.local"
-      SSLMode: "prefer"
+      # F3: verify-full con el CA del ConfigMap platform-ca (trust-manager)
+      SSLMode: "verify-full"
+      SSLRootCert: "/platform-ca/ca.crt"
       MaintenanceDB: "postgres"
+
+# CA de la plataforma para el SSLRootCert (F3).
+# NO VERIFICADO que el chart pgadmin4 soporte extraVolumes/extraVolumeMounts —
+# re-verificar contra helm show values.
+extraVolumes:
+  - name: platform-ca
+    configMap:
+      name: platform-ca
+extraVolumeMounts:
+  - name: platform-ca
+    mountPath: /platform-ca
+    readOnly: true
 
 persistentVolume:
   enabled: true

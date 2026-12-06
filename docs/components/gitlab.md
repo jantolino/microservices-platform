@@ -488,23 +488,25 @@ Los ServiceMonitors creados exponen métricas en los endpoints `/metrics` de cad
 - `gitlab_sidekiq_jobs_completed_total`
 - `gitlab_gitaly_requests_total`
 
-### 6.2 Traefik (Ingress)
+### 6.2 Gateway de Istio (HTTPRoute)
 
-Para exponer GitLab externamente, se puede crear un IngressRoute (el chart ya usa Ingress automáticamente con el dominio configurado). Asegúrate de que Traefik esté escuchando. Ejemplo:
+Para exponer GitLab externamente, se puede crear un HTTPRoute (el chart ya usa Ingress automáticamente con el dominio configurado). Asegúrate de que el Gateway de Istio esté escuchando. Ejemplo:
 
 ```yaml
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: gitlab-web-route
   namespace: devops
 spec:
-  entryPoints:
-    - web
-  routes:
-    - match: Host(`gitlab.192.168.49.2.nip.io`)
-      kind: Rule
-      services:
+  parentRefs:
+    - name: platform-gateway
+      namespace: istio-system
+      sectionName: https
+  hostnames:
+    - gitlab.dev.lab
+  rules:
+    - backendRefs:
         - name: gitlab-webservice-default
           port: 8181
 ```
@@ -531,7 +533,7 @@ Abre `http://localhost:8080` en tu navegador. Usa usuario `root` y la contraseñ
 
 ### 7.3 Acceso por Ingress
 
-Si configuraste el dominio (por ejemplo, `gitlab.192.168.49.2.nip.io`), puedes acceder directamente si tienes Traefik funcionando. Asegúrate de que la IP resuelva.
+Si configuraste el dominio (`gitlab.dev.lab`), puedes acceder directamente si tienes el Gateway de Istio funcionando. Asegúrate de que la IP resuelva.
 
 ## 8. Guía de Operaciones Kubernetes
 

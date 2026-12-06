@@ -1,8 +1,9 @@
-# Flujos post-deploy de Tempo: OTLP desde Traefik, datasource de Grafana,
-# scrape de Prometheus y remote-write del metrics-generator.
+# Flujos post-deploy de Tempo: datasource de Grafana, scrape de Prometheus y
+# remote-write del metrics-generator. OTLP: sin emisores hoy (istio-ingressgateway, que enviaba
+# trazas, fue retirado; el tracing del mesh está desactivado hasta F5).
 # Complementa tempo-zero-trust en components/ (probes host, deny-all).
 # Egress del lado cliente: grafana-to-tempo-egress.yaml (ya existe) y
-# prometheus-scrape-network-policy + traefik-to-tempo en sus config/ propios.
+# prometheus-scrape-network-policy en su config/ propio.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -15,17 +16,6 @@ spec:
     matchLabels:
       app.kubernetes.io/name: tempo
   ingress:
-    # Traefik: envía trazas OTLP
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: networking
-            app.kubernetes.io/name: traefik
-      toPorts:
-        - ports:
-            - port: "4318"
-              protocol: TCP
-            - port: "4317"
-              protocol: TCP
     # Grafana (datasource) y Prometheus (scrape): API HTTP
     - fromEndpoints:
         - matchLabels:

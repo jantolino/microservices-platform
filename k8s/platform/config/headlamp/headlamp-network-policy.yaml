@@ -12,14 +12,14 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # Traefik: UI. El Service expone 80; el contenedor escucha en 4466
+    # istio-ingressgateway: UI. El Service expone 80; el contenedor escucha en 4466
     # (la política aplica al puerto del pod). Validar en cluster.
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: networking
+              kubernetes.io/metadata.name: istio-system
           podSelector:
             matchLabels:
-              app.kubernetes.io/name: traefik
+              app.kubernetes.io/name: istio-ingressgateway
       ports:
         - port: 4466

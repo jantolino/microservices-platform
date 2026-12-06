@@ -1,0 +1,39 @@
+# TLS del nodo OpenSearch (REST 9200 + transport 9300) firmado por la CA de la plataforma.
+# Emitido por cert-manager (platform-ca-issuer, config/platform-tls); renovación automática.
+# Se emite dentro de la Application cert-manager (sync-wave 2, tras los issuers),
+# antes de que el STS de OpenSearch (wave 12) monte el Secret — sin deadlock.
+# OpenSearch arranca con los certificados demo de la imagen; la FASE 2 (ver
+# opensearch-values.yaml) monta este Secret y su ca.crt sirve de confianza a
+# dashboards y fluent-bit.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: opensearch-node-tls
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  secretName: opensearch-node-tls
+  duration: 8760h
+  renewBefore: 720h
+  commonName: opensearch-cluster-master
+  dnsNames:
+    - opensearch-cluster-master
+    - opensearch-cluster-master.monitoring
+    - opensearch-cluster-master.monitoring.svc
+    - opensearch-cluster-master.monitoring.svc.cluster.local
+    - opensearch-cluster-master-headless
+    - opensearch-cluster-master-headless.monitoring.svc
+    - opensearch-cluster-master-headless.monitoring.svc.cluster.local
+    - localhost
+  ipAddresses:
+    - 127.0.0.1
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: platform-ca-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io

@@ -38,6 +38,13 @@ resources:
 persistence:
   enabled: false
 
-# El Ingress se gestiona con Traefik IngressRoute en config/mailpit/
+# TLS del SMTP (P2) — NO VERIFICADO: Mailpit soporta STARTTLS/TLS con
+# MP_SMTP_TLS_CERT + MP_SMTP_TLS_KEY (ficheros PEM) — requeriría montar el
+# Secret mailpit-tls vía extraVolumes si el chart lo expone.
+# CONSUMIDOR REAL (corrección F0 a la matriz): alertmanager → smarthost
+# mailpit-smtp.notifications:25 (AlertmanagerConfig en config/prometheus-stack,
+# hoy requireTLS: false — pasaría a requireTLS: true + tlsConfig CA).
+
+# El Ingress se gestiona con istio-ingressgateway IngressRoute en config/mailpit/
 ingress:
   enabled: false
