@@ -262,6 +262,7 @@ seed() {
 seed secret/platform/databases/postgres    password="$(rand)"
 seed secret/platform/databases/redis      password="$(rand)"
 seed secret/platform/tools/pgadmin         password="$(rand)"
+seed secret/platform/tools/redis-insight   password="$(rand)"
 seed secret/platform/tools/grafana         admin-user=admin admin-password="$(rand)"
 seed secret/platform/tools/jenkins         jenkins-admin-user=admin jenkins-admin-password="$(rand)"
 seed secret/platform/databases/sonarqube   password="$(rand)"
