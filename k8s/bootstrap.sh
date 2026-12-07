@@ -276,15 +276,45 @@ seed secret/platform/databases/nexus       password="$(rand)"
 seed secret/platform/tools/nexus           adminPassword="$(rand)"
 # OpenSearch >= 2.12 valida la password de admin (mayúscula+minúscula+dígito+especial, >= 8):
 # prefijo fijo + aleatorio para cumplir la política sin hardcodear nada.
-# admin-password-hash = bcrypt de la MISMA password: ESO lo renderiza en
-# internal_users.yml y el security plugin lo carga al inicializar el índice
-# (allow_default_init_securityindex). Requiere htpasswd (apache2-utils).
+# La clave admin-password-hash (bcrypt de esta misma password) la añade después
+# vault_ensure_os_admin_hash(): aquí no se puede, htpasswd no existe en la imagen
+# de Vault. ESO renderiza ese hash en internal_users.yml y el security plugin lo
+# carga al inicializar el índice (allow_default_init_securityindex).
 OS_ADMIN_PASS="Aa1!$(rand)"
 seed secret/platform/monitoring/opensearch admin-username=admin \
-  admin-password="$OS_ADMIN_PASS" \
-  admin-password-hash="$(htpasswd -bnBC 10 "" "$OS_ADMIN_PASS" | cut -d: -f2)"
+  admin-password="$OS_ADMIN_PASS"
 EOF
     log_success "Credenciales de componentes sembradas en Vault."
+}
+
+# Asegura admin-password-hash (bcrypt de admin-password) en el path de OpenSearch.
+# Cubre el path recién sembrado y paths preexistentes de versiones anteriores del
+# instalador: si la clave ya existe no toca nada (idempotente, nunca rota la pass).
+# htpasswd no existe en la imagen de Vault, así que el bcrypt se genera en un pod
+# efímero con httpd:alpine (imagen mínima; el pod no necesita red, solo el CLI).
+vault_ensure_os_admin_hash() {
+    local token pass hash
+    local path="secret/platform/monitoring/opensearch"
+    token="$(read_root_token)"
+    if [ -z "$token" ]; then
+        log_error "No se encontró el root token en $VAULT_INIT_FILE."
+        exit 1
+    fi
+
+    if vault_cmd env VAULT_TOKEN="$token" vault kv get -field=admin-password-hash "$path" >/dev/null 2>&1; then
+        return 0
+    fi
+    log_info "Generando admin-password-hash (bcrypt) para OpenSearch..."
+
+    pass="$(vault_cmd env VAULT_TOKEN="$token" vault kv get -field=admin-password "$path")"
+    hash="$(kubectl run os-admin-hashgen --rm -i --restart=Never -n "$NAMESPACE_VAULT" \
+        --image=httpd:2.4-alpine -- htpasswd -bnBC 10 "" "$pass" | cut -d: -f2 | tr -d '\r')"
+    if [[ "$hash" != \$2y\$* ]]; then
+        log_error "No se pudo generar el hash bcrypt (salida: '$hash')."
+        exit 1
+    fi
+    vault_cmd env VAULT_TOKEN="$token" vault kv patch "$path" admin-password-hash="$hash" >/dev/null
+    log_success "admin-password-hash almacenado en $path."
 }
 
 # El VCO arranca justo después del unseal y puede quedar en backoff si intentó
@@ -474,6 +504,7 @@ vault_unseal
 vault_seed_auth
 restart_vault_config_operator
 vault_seed_kv
+vault_ensure_os_admin_hash
 
 # ============================================
 # Finalización
