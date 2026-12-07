@@ -3,8 +3,7 @@
 # Se monta en config/opensearch-security/ (extraVolumes en opensearch-values.yaml)
 # y el security plugin lo carga al inicializar el índice .opendistro_security
 # (allow_default_init_securityindex, primer arranque del data dir).
-# reserved:true = estándar de fábrica; la password NO se puede rotar por API —
-# rotación = wipe del data dir y el re-init recarga el fichero con el hash vigente.
+# reserved:true = estándar de fábrica;
 # No va en opensearch-es.yaml: no es una credencial consumible por env, es la
 # securityconfig inicial del cluster renderizada como fichero.
 apiVersion: external-secrets.io/v1

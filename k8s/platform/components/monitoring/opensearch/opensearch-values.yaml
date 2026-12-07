@@ -50,13 +50,16 @@ config:
 
 protocol: https
 
-# Credencial admin leída de Vault. Esta env NO tiene efecto real: quien la aplicaría
-# es el script install_demo_configuration.sh de la imagen opensearch, pero ese
-# script se autodescarta cuando opensearch.yml ya define plugins.security.* —
-# que es lo que hace el bloque `config` de este mismo archivo.
-# Quien SI aplica la password de Vault es el internal_users.yml montado arriba
-# (extraVolumes -> /config/opensearch-security/): el índice de seguridad nace con
-# el hash correcto en el primer arranque. La env se mantiene solo como referencia.
+# Credencial admin leída de Vault. Roles en OpenSearch 3.x:
+# - Quien FIJA la password de admin es el internal_users.yml montado arriba
+#   (extraVolumes -> /config/opensearch-security/): el índice .opendistro_security
+#   nace con el hash bcrypt de Vault en el primer arranque del data dir.
+# - Esta env NO es opcional: en 3.x ya no hay admin:admin ni password por defecto
+#   y el proceso la valida al arrancar cuando el índice se inicializa — sin ella
+#   el startup puede fallar. Es además el fallback oficial si el montaje no aplicara.
+#   (install_demo_configuration.sh sí se autodescarta: opensearch.yml ya define
+#   plugins.security.*).
+# Ambos mecanismos leen la MISMA clave de Vault — no pueden divergir.
 extraEnvs:
   - name: OPENSEARCH_INITIAL_ADMIN_PASSWORD
     valueFrom:
