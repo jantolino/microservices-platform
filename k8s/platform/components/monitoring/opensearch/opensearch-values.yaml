@@ -34,8 +34,14 @@ config:
 
 protocol: https
 
-# Password inicial de admin desde Vault (patrón grafana-es). OpenSearch >= 2.12 la exige
-# en el primer arranque y sustituye al usuario admin de la config por defecto de la imagen.
+# Credencial admin leída de Vault. Esta env NO tiene efecto real: quien la aplicaría
+# es el script install_demo_configuration.sh de la imagen opensearch, pero ese
+# script se autodescarta cuando opensearch.yml ya define plugins.security.* —
+# que es lo que hace el bloque `config` de este mismo archivo (líneas 24-32).
+# Consecuencia: tras cada creación del data dir la password de admin queda como
+# 'admin' (valor de fábrica de la imagen) hasta que el Job PostSync
+# opensearch-admin-init (declarado en este kustomization) la fija por la API de
+# seguridad con el valor de este Secret. La env se mantiene solo como referencia.
 extraEnvs:
   - name: OPENSEARCH_INITIAL_ADMIN_PASSWORD
     valueFrom:

@@ -1,0 +1,27 @@
+# Egress del Job opensearch-admin-init (PostSync) hacia la API de seguridad de
+# OpenSearch :9200 — fija la password de admin al valor de Vault vía
+# PUT /_plugins/_security/api/internalusers. Par del ingress añadido en
+# opensearch-zero-trust (opensearch-network-policy.yaml); sin esta regla
+# default-deny descarta el SYN del job.
+# DNS lo concede la CCNP dns-allowlist-clusterwide; el job no llama al API server.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: opensearch-admin-init-egress-zero-trust
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app: opensearch-admin-init
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: opensearch
+            app.kubernetes.io/instance: opensearch
+      toPorts:
+        - ports:
+            - port: "9200"
+              protocol: TCP
