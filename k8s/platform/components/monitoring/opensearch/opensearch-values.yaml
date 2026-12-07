@@ -24,7 +24,8 @@ config:
     plugins.security.ssl.transport.pemcert_filepath: certs/tls.crt
     plugins.security.ssl.transport.pemkey_filepath: certs/tls.key
     plugins.security.ssl.transport.pemtrustedcas_filepath: certs/ca.crt
-    plugins.security.ssl.transport.enforce_hostname_validation: false
+    # Nombre válido en OpenSearch Security 3.x (antes enforce_hostname_validation)
+    plugins.security.ssl.transport.enforce_hostname_verification: false
     plugins.security.ssl.http.enabled: true
     plugins.security.ssl.http.pemcert_filepath: certs/tls.crt
     plugins.security.ssl.http.pemkey_filepath: certs/tls.key
