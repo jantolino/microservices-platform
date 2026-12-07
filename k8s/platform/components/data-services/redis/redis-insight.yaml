@@ -1,7 +1,7 @@
 # Redis Insight 2.x NO tiene login de acceso a la UI (sus campos usuario/password son
 # para conectar a la base Redis). La protección es un nginx con basic-auth delante
 # (patrón oficial de redis.io, "Subpath proxy"), con el htpasswd del Secret
-# redis-insight-auth (clave `users`, creado por config/redis-insight/redis-insight-auth.yaml).
+# redis-insight-secrets (clave `users`, creado por redis-insight-es.yaml desde Vault).
 # Redis Insight escucha solo en 127.0.0.1:5540; el Service apunta a nginx (8080).
 apiVersion: v1
 kind: ConfigMap
@@ -131,7 +131,7 @@ spec:
             name: redis-insight-nginx
         - name: auth
           secret:
-            secretName: redis-insight-auth
+            secretName: redis-insight-secrets
             items:
               - key: users
                 path: users
