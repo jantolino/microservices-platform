@@ -29,6 +29,16 @@ spec:
         - ports:
             - port: "9200"
               protocol: TCP
+    # Job opensearch-admin-init (PostSync): PUT de la password de admin por la API
+    # de seguridad. Par del egress en opensearch-admin-init-network-policy.yaml.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app: opensearch-admin-init
+      toPorts:
+        - ports:
+            - port: "9200"
+              protocol: TCP
     # Fluent Bit (logs) y Prometheus (scrape) van en config/opensearch/ (post-deploy)
   egress:
     # Formación del clúster (transport 9300) y API local (9200): solo entre pods OpenSearch
