@@ -27,16 +27,28 @@ serverDefinitions:
       SSLRootCert: "/platform-ca/ca.crt"
       MaintenanceDB: "postgres"
 
-# CA de la plataforma para el SSLRootCert (F3).
-# NO VERIFICADO que el chart pgadmin4 soporte extraVolumes/extraVolumeMounts —
-# re-verificar contra helm show values.
+# CA de la plataforma para el SSLRootCert (F3). extraVolumes sí es soportado
+# por el chart runix pgadmin4 (verificado: /platform-ca/ca.crt monta OK).
+# OJO: pgAdmin NO pasa SSLRootCert del servers.json a libpq — la conexión cae
+# al path por defecto ~/.postgresql/root.crt. Por eso el MISMO ConfigMap se
+# monta dos veces: /platform-ca (referencia/diagnóstico) y el default de libpq
+# remapeando la clave ca.crt -> root.crt (así verify-full encuentra el CA).
 extraVolumes:
   - name: platform-ca
     configMap:
       name: platform-ca
+  - name: pgadmin-root-ca
+    configMap:
+      name: platform-ca
+      items:
+        - key: ca.crt
+          path: root.crt
 extraVolumeMounts:
   - name: platform-ca
     mountPath: /platform-ca
+    readOnly: true
+  - name: pgadmin-root-ca
+    mountPath: /home/pgadmin/.postgresql
     readOnly: true
 
 persistentVolume:

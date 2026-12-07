@@ -11,6 +11,7 @@ labels:
 
 resources:
   - redis-es.yaml
+  - redis-insight-es.yaml
   - redis-operator-network-policy.yaml
   - redis-network-policy.yaml
   - redis-insight.yaml

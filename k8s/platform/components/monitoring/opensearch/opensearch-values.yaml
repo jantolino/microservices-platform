@@ -50,7 +50,9 @@ config:
 
 protocol: https
 
-# Credencial admin leída de Vault. Roles en OpenSearch 3.x:
+# Credencial admin BREAK-GLASS gobernada por Vault (uso solo emergencia, no rota:
+# el hash del índice .opendistro_security no se re-aplica solo con cambiar Vault).
+# Roles en OpenSearch 3.x:
 # - Quien FIJA la password de admin es el internal_users.yml montado arriba
 #   (extraVolumes -> /config/opensearch-security/): el índice .opendistro_security
 #   nace con el hash bcrypt de Vault en el primer arranque del data dir.
