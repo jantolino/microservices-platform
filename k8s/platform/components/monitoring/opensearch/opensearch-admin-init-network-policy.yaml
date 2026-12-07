@@ -20,7 +20,6 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
             app.kubernetes.io/name: opensearch
-            app.kubernetes.io/instance: opensearch
       toPorts:
         - ports:
             - port: "9200"

@@ -64,11 +64,12 @@ spec:
           args:
             - |
               i=0
-              until [ "$(curl -s --cacert "$CACERT" -o /dev/null -w '%{http_code}' -u "$OS_USER:$OS_PASS" "$OS_URL/_cat/health")" = "200" ]; do
-                i=$((i+1)); [ "$i" -gt 120 ] && { echo "OpenSearch no aceptó las credenciales de Vault"; exit 1; }
+              until code=$(curl -s --connect-timeout 5 --max-time 8 --cacert "$CACERT" -o /dev/null -w '%{http_code}' -u "$OS_USER:$OS_PASS" "$OS_URL/_cat/health") && [ "$code" = "200" ]; do
+                i=$((i+1)); echo "intento $i: _cat/health con password de Vault -> HTTP $code"
+                [ "$i" -gt 120 ] && { echo "OpenSearch no aceptó las credenciales de Vault"; exit 1; }
                 # Estado post-init: admin=default 'admin' -> fija la password de Vault.
                 # Si la API aún no responde, este PUT falla en silencio y se reintenta.
-                curl -s --cacert "$CACERT" -o /dev/null -X PUT -u "$OS_USER:admin" \
+                curl -s --connect-timeout 5 --max-time 8 --cacert "$CACERT" -o /dev/null -X PUT -u "$OS_USER:admin" \
                   -H 'Content-Type: application/json' \
                   -d "{\"password\":\"$OS_PASS\"}" \
                   "$OS_URL/_plugins/_security/api/internalusers/$OS_USER"
