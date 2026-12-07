@@ -17,6 +17,22 @@ secretMounts:
     path: /usr/share/opensearch/config/certs
     defaultMode: 0644
 
+# internal_users.yml renderizado por ESO (opensearch-internal-users.yaml ->
+# Secret opensearch-internal-users): admin nace con la password de Vault (bcrypt).
+# El security plugin lo carga al inicializar .opendistro_security porque
+# allow_default_init_securityindex está activo — solo en el primer arranque
+# del data dir; un wipe de PVC lo recarga con el hash vigente.
+extraVolumes:
+  - name: opensearch-internal-users
+    secret:
+      secretName: opensearch-internal-users
+      defaultMode: 0440
+extraVolumeMounts:
+  - name: opensearch-internal-users
+    mountPath: /usr/share/opensearch/config/opensearch-security/internal_users.yml
+    subPath: internal_users.yml
+    readOnly: true
+
 config:
   opensearch.yml: |
     cluster.name: opensearch-cluster
@@ -37,11 +53,10 @@ protocol: https
 # Credencial admin leída de Vault. Esta env NO tiene efecto real: quien la aplicaría
 # es el script install_demo_configuration.sh de la imagen opensearch, pero ese
 # script se autodescarta cuando opensearch.yml ya define plugins.security.* —
-# que es lo que hace el bloque `config` de este mismo archivo (líneas 24-32).
-# Consecuencia: tras cada creación del data dir la password de admin queda como
-# 'admin' (valor de fábrica de la imagen) hasta que el Job PostSync
-# opensearch-admin-init (declarado en este kustomization) la fija por la API de
-# seguridad con el valor de este Secret. La env se mantiene solo como referencia.
+# que es lo que hace el bloque `config` de este mismo archivo.
+# Quien SI aplica la password de Vault es el internal_users.yml montado arriba
+# (extraVolumes -> /config/opensearch-security/): el índice de seguridad nace con
+# el hash correcto en el primer arranque. La env se mantiene solo como referencia.
 extraEnvs:
   - name: OPENSEARCH_INITIAL_ADMIN_PASSWORD
     valueFrom:

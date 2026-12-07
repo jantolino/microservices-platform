@@ -276,7 +276,13 @@ seed secret/platform/databases/nexus       password="$(rand)"
 seed secret/platform/tools/nexus           adminPassword="$(rand)"
 # OpenSearch >= 2.12 valida la password de admin (mayúscula+minúscula+dígito+especial, >= 8):
 # prefijo fijo + aleatorio para cumplir la política sin hardcodear nada.
-seed secret/platform/monitoring/opensearch admin-username=admin admin-password="Aa1!$(rand)"
+# admin-password-hash = bcrypt de la MISMA password: ESO lo renderiza en
+# internal_users.yml y el security plugin lo carga al inicializar el índice
+# (allow_default_init_securityindex). Requiere htpasswd (apache2-utils).
+OS_ADMIN_PASS="Aa1!$(rand)"
+seed secret/platform/monitoring/opensearch admin-username=admin \
+  admin-password="$OS_ADMIN_PASS" \
+  admin-password-hash="$(htpasswd -bnBC 10 "" "$OS_ADMIN_PASS" | cut -d: -f2)"
 EOF
     log_success "Credenciales de componentes sembradas en Vault."
 }

@@ -1,0 +1,48 @@
+# internal_users.yml generado desde el hash bcrypt de Vault (clave
+# admin-password-hash de secret/data/platform/monitoring/opensearch).
+# Se monta en config/opensearch-security/ (extraVolumes en opensearch-values.yaml)
+# y el security plugin lo carga al inicializar el índice .opendistro_security
+# (allow_default_init_securityindex, primer arranque del data dir).
+# reserved:true = estándar de fábrica; la password NO se puede rotar por API —
+# rotación = wipe del data dir y el re-init recarga el fichero con el hash vigente.
+# No va en opensearch-es.yaml: no es una credencial consumible por env, es la
+# securityconfig inicial del cluster renderizada como fichero.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: opensearch-internal-users
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  target:
+    name: opensearch-internal-users
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      data:
+        internal_users.yml: |
+          ---
+          _meta:
+            type: "internalusers"
+            config_version: 2
+
+          {{ index . "admin-username" }}:
+            hash: {{ index . "admin-password-hash" | quote }}
+            reserved: true
+            backend_roles:
+              - "admin"
+            description: "Usuario admin de OpenSearch (password gobernada por Vault)"
+  data:
+    - secretKey: admin-username
+      remoteRef:
+        key: secret/data/platform/monitoring/opensearch
+        property: admin-username
+    - secretKey: admin-password-hash
+      remoteRef:
+        key: secret/data/platform/monitoring/opensearch
+        property: admin-password-hash

@@ -1,7 +1,5 @@
 # Credenciales de OpenSearch desde Vault (patrón grafana-es): ESO crea el secret y los
 # pods lo consumen por env. KV en Vault: secret/data/platform/monitoring/opensearch.
-# La configuración de seguridad es la por defecto del plugin (no se gestiona por ESO):
-# solo hace falta la password inicial de admin (OPENSEARCH_INITIAL_ADMIN_PASSWORD).
 # Sin credenciales ni hashes en git (regla del proyecto).
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret

@@ -11,9 +11,8 @@ labels:
 
 resources:
   - opensearch-network-policy.yaml
-  - opensearch-admin-init-network-policy.yaml
   - opensearch-es.yaml
-  - opensearch-admin-init-job.yaml
+  - opensearch-internal-users.yaml
 
 helmCharts:
   - name: opensearch
