@@ -157,6 +157,7 @@ spec:
               - matchName: objects.githubusercontent.com
               - matchName: release-assets.githubusercontent.com
               - matchName: blob.istio.io
+              - matchPattern: "*.r2.istio.io"
               - matchName: kiali.org
               - matchName: kubernetes-sigs.github.io
               - matchName: sonarsource.github.io
@@ -186,6 +187,7 @@ spec:
         - matchName: objects.githubusercontent.com
         - matchName: release-assets.githubusercontent.com
         - matchName: blob.istio.io
+        - matchPattern: "*.r2.istio.io"
         - matchName: kiali.org
         - matchName: kubernetes-sigs.github.io
         - matchName: sonarsource.github.io

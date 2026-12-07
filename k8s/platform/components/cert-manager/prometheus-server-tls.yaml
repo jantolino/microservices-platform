@@ -19,7 +19,6 @@ spec:
   secretName: prometheus-server-tls
   duration: 8760h
   renewBefore: 720h
-  commonName: prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local
   dnsNames:
     - prometheus-kube-prometheus-prometheus
     - prometheus-kube-prometheus-prometheus.monitoring
