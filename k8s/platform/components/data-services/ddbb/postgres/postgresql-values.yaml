@@ -39,12 +39,13 @@ cluster:
 
   # TLS del servidor (F2): integración nativa CNPG — el operador monta el Secret
   # como cert del servidor y activa ssl=on. serverTLSSecret lo emite
-  # cert-manager (components/cert-manager/postgres-tls.yaml); sin serverCASecret
-  # CNPG usa el ca.crt del propio Secret (la CA de la plataforma).
-  # NO VERIFICADO el passthrough cluster.certificates.* en el chart 0.9.0 —
-  # re-verificar contra helm show values del chart cluster.
+  # cert-manager (components/cert-manager/postgres-tls.yaml) vía platform-ca-issuer,
+  # por lo que el mismo Secret ya trae ca.crt = CA de la plataforma. El webhook de
+  # CNPG exige serverCASecret no vacío cuando hay serverTLSSecret: se reutiliza el
+  # propio postgres-tls (su clave ca.crt ES el CA firmante).
   certificates:
     serverTLSSecret: postgres-tls
+    serverCASecret: postgres-tls
 
   postgresql:
     parameters:
