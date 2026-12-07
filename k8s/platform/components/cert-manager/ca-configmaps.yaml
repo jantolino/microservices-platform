@@ -22,14 +22,20 @@ spec:
     configMap:
       key: ca.crt
     namespaceSelector:
-      matchNames:
+      # namespaceSelector es metav1.LabelSelector (matchNames ya no existe en el
+      # API Bundle moderna — cert-manager/trust-manager PR #476): selección por
+      # nombre vía la well-known label kubernetes.io/metadata.name.
+      matchExpressions:
         # Namespaces con clientes de flujos TLS internos (matriz F0)
-        - monitoring      # dashboards/fluent-bit→OpenSearch, tempo→Prometheus, grafana
-        - data-services   # postgres-app-init→pg, redis-insight→redis, futuros amqp
-        - repositories    # gitlab→pg, nexus→pg
-        - devops-tools    # sonarqube→pg, jenkins→sonar:9000 (P1)
-        - notifications   # futuros clientes SMTP/mailpit
-        - microservices   # consumidores amqp/pg futuros
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            - monitoring      # dashboards/fluent-bit→OpenSearch, tempo→Prometheus, grafana
+            - data-services   # postgres-app-init→pg, redis-insight→redis, futuros amqp
+            - repositories    # gitlab→pg, nexus→pg
+            - devops-tools    # sonarqube→pg, jenkins→sonar:9000 (P1)
+            - notifications   # futuros clientes SMTP/mailpit
+            - microservices   # consumidores amqp/pg futuros
 ---
 # Mismo CA pero como SECRET — GitLab solo acepta Secret en global.psql.ssl.secret.
 # Nombre distinto (platform-ca-secret) para no colisionar con los Secrets TLS.
@@ -50,5 +56,8 @@ spec:
     secret:
       key: sslrootcert.pem
     namespaceSelector:
-      matchNames:
-        - repositories    # gitlab global.psql.ssl.secret
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            - repositories    # gitlab global.psql.ssl.secret
