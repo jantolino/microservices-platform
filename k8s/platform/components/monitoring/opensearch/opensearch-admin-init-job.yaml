@@ -37,14 +37,14 @@ spec:
       containers:
         - name: curl-init
           image: curlimages/curl:8.10.1
-          # Cliente transitorio: requests/limits bajos (patrón postgres-app-init)
+          # Requests en el mínimo que exige el LimitRange del namespace monitoring.
           resources:
             requests:
-              cpu: 20m
-              memory: 32Mi
-            limits:
               cpu: 50m
               memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
           env:
             - name: OS_URL
               value: https://opensearch-cluster-master.monitoring.svc.cluster.local:9200
