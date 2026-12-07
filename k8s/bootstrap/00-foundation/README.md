@@ -17,10 +17,12 @@ de namespaces, el almacenamiento y las políticas de red clusterwide (Cilium).
 ## Requisito: Cilium
 
 Las políticas (`CiliumNetworkPolicy` / `CiliumClusterwideNetworkPolicy`) y el filtrado DNS L7
-exigen **Cilium** como CNI. Minikube debe crearse con:
+exigen **Cilium** como CNI. Lo instala `bootstrap.sh` por Helm (`k8s/bootstrap/01-cilium/`) antes de
+aplicar Foundation, así que el cluster debe crearse **sin CNI**:
 
 ```bash
-minikube start --cni=cilium
+minikube start --cni=false
+# tras bootstrap.sh:
 kubectl -n kube-system get pods | grep cilium
 ```
 
@@ -29,14 +31,14 @@ kubectl -n kube-system get pods | grep cilium
 ```powershell
 # Windows
 choco install minikube
-minikube start --driver=hyperv --cni=cilium --cpus=4 --memory=8192
+minikube start --driver=hyperv --cni=false --cpus=4 --memory=8192
 ```
 
 ```bash
 # Linux (WSL2/Ubuntu)
 curl -LO https://github.com/kubernetes/minikube/releases/latest/download/minikube-linux-amd64
 sudo install minikube-linux-amd64 /usr/local/bin/minikube
-minikube start --driver=docker --cni=cilium --cpus=4 --memory=8192
+minikube start --driver=docker --cni=false --cpus=4 --memory=8192
 ```
 
 Herramientas: `kubectl` (viene con Minikube), `helm` 4+, `kustomize` (para validar:

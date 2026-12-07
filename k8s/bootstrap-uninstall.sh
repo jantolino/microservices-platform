@@ -11,6 +11,7 @@
 # 4. Namespaces de Foundation y objetos huérfanos en etcd
 # 5. Volúmenes persistentes y datos residuales
 # 6. CRDs, RBAC de clúster y StorageClasses
+# 7. Cilium (CNI, release Helm de bootstrap.sh); KEEP_CILIUM=true lo conserva
 
 set -euo pipefail
 
@@ -286,6 +287,34 @@ pending_namespaces() {
     done
 }
 
+# Cilium lo instala bootstrap.sh por Helm en kube-system. Se desinstala el último: sin CNI los pods
+# nuevos no arrancan hasta reinstalarlo con bootstrap.sh. Si no hay release Helm (Cilium ajeno,
+# p. ej. addon de minikube), no se toca.
+uninstall_cilium() {
+    if [ "${KEEP_CILIUM:-false}" == "true" ]; then
+        log_info "KEEP_CILIUM=true: se conserva Cilium."
+        return 0
+    fi
+    if ! helm status cilium -n kube-system &>/dev/null; then
+        log_warning "Cilium no fue instalado por bootstrap.sh (sin release Helm); se omite."
+        return 0
+    fi
+
+    log_info "Desinstalando Cilium..."
+    if helm uninstall cilium -n kube-system --wait >/dev/null 2>&1; then
+        log_success "Cilium desinstalado."
+    else
+        log_warning "helm uninstall cilium no terminó correctamente."
+    fi
+
+    # El operador crea los CRDs de cilium.io; Helm no los elimina
+    local crd
+    for crd in $(kubectl get crd -o name 2>/dev/null | grep -E 'cilium\.io$' || true); do
+        kubectl delete "$crd" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+        log_info "$crd eliminado"
+    done
+}
+
 PHASE_START=$SECONDS
 phase_done() {
     log_info "⏱  $1: $((SECONDS - PHASE_START))s (acumulado: ${SECONDS}s)"
@@ -302,7 +331,7 @@ echo "========================================="
 echo ""
 
 # Confirmar desinstalación
-read -p "⚠️  Esta acción eliminará TODOS los namespaces de la plataforma y sus recursos. ¿Continuar? (y/N): " -n 1 -r
+read -p "⚠️  Esta acción eliminará TODOS los namespaces de la plataforma, sus recursos y Cilium (CNI; KEEP_CILIUM=true lo conserva). ¿Continuar? (y/N): " -n 1 -r
 echo
 if [[ ! $REPLY =~ ^[Yy]$ ]]; then
     log_info "Desinstalación cancelada."
@@ -424,9 +453,16 @@ done
 phase_done "FASE 6"
 
 # ============================================
-# FASE 7: Verificación final
+# FASE 7: Cilium (CNI)
 # ============================================
-log_step "FASE 7: Verificación final..."
+log_step "FASE 7: Desinstalando Cilium..."
+uninstall_cilium
+phase_done "FASE 7"
+
+# ============================================
+# FASE 8: Verificación final
+# ============================================
+log_step "FASE 8: Verificación final..."
 
 NS_REGEX="$(IFS='|'; echo "${NAMESPACES[*]}")"
 

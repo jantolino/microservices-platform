@@ -1,0 +1,23 @@
+# Cilium (CNI) instalado por bootstrap.sh con `helm upgrade --install cilium cilium/cilium`
+# en kube-system, ANTES de Foundation y de ArgoCD (las CNP necesitan sus CRDs).
+# El cluster debe crearse SIN CNI (p. ej. minikube start --cni=false).
+# Claves NO VERIFICADO contra la versión fijada (helm show values cilium/cilium --version <v>).
+
+# istio-cni (mesh ambient) se encadena en el directorio CNI: Cilium no debe reclamarlo en
+# exclusiva o ambos reescriben 05-cilium.conflist en bucle (istio-cni-node nunca queda Ready).
+cni:
+  exclusive: false
+
+# Mantiene el reparto de IPs por podCIDR del nodo (en minikube, 10.244.x.x).
+ipam:
+  mode: kubernetes
+
+# kube-proxy sigue activo; sin reemplazo no hace falta socketLB.hostNamespaceOnly.
+kubeProxyReplacement: false
+
+operator:
+  replicas: 1
+
+# Sin Hubble (decisión del proyecto).
+hubble:
+  enabled: false

@@ -1,6 +1,6 @@
 #!/bin/bash
 # bootstrap.sh
-# Script de bootstrap para desplegar la plataforma base (Foundation, ArgoCD y Vault). El edge es el
+# Script de bootstrap para desplegar la plataforma base (Cilium, Foundation, ArgoCD y Vault). El edge es el
 # Gateway de Istio (Traefik retirado: cleanup_legacy_traefik elimina sus restos del cluster). Redis ya no se instala aquí: es un componente GitOps (Application redis, wave 06).
 # Ejecutar desde la raíz del repositorio: ./k8s/bootstrap/bootstrap.sh
 
@@ -13,6 +13,8 @@ REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || echo "$(pwd)")"
 cd "$REPO_ROOT"
 
 FOUNDATION_PATH="k8s/bootstrap/00-foundation"
+CILIUM_VALUES="k8s/bootstrap/01-cilium/cilium-values.yaml"
+CILIUM_VERSION="${CILIUM_VERSION:-1.20.5}"
 ARGOCD_VALUES="k8s/bootstrap/02-argocd/argocd-values.yaml"
 ARGOCD_NETPOL="k8s/bootstrap/02-argocd/argocd-network-policy.yaml"
 ROOT_APP="k8s/bootstrap/03-platform-orchestration/root-app-of-apps.yaml"
@@ -79,14 +81,6 @@ validate_tools() {
         exit 1
     fi
     log_success "Cluster Kubernetes accesible: $(kubectl cluster-info | head -1)"
-
-    # Verificar Cilium (CNI requerido por las políticas zero-trust)
-    if ! kubectl get crd ciliumnetworkpolicies.cilium.io &> /dev/null; then
-        log_error "Cilium no está instalado (falta el CRD ciliumnetworkpolicies.cilium.io)."
-        log_info "En Minikube: minikube start --cni=cilium"
-        exit 1
-    fi
-    log_success "Cilium detectado."
 }
 
 # Función para verificar existencia de un namespace
@@ -430,6 +424,11 @@ if [ ! -d "$FOUNDATION_PATH" ]; then
     exit 1
 fi
 
+if [ ! -f "$CILIUM_VALUES" ]; then
+    log_error "No se encontró el archivo de valores para Cilium: $CILIUM_VALUES"
+    exit 1
+fi
+
 if [ ! -f "$ARGOCD_VALUES" ]; then
     log_error "No se encontró el archivo de valores para ArgoCD: $ARGOCD_VALUES"
     exit 1
@@ -441,6 +440,42 @@ for netpol in "$ARGOCD_NETPOL"; do
         exit 1
     fi
 done
+
+# ============================================
+# Fase 0: Cilium (CNI) — Helm directo, antes de Foundation (sus CNP necesitan los CRDs)
+# ============================================
+log_info "=== FASE 0: Instalando Cilium (CNI) ==="
+
+# No se adopta un Cilium ajeno (p. ej. minikube --cni=cilium): chocaría con el release Helm.
+if kubectl -n kube-system get daemonset cilium &>/dev/null && ! helm status cilium -n kube-system &>/dev/null; then
+    log_error "Hay un Cilium en kube-system que no instaló este script (p. ej. addon de minikube)."
+    log_info "Recrea el cluster sin CNI (minikube start --cni=false) para que bootstrap.sh lo instale con $CILIUM_VALUES."
+    exit 1
+fi
+
+if ! helm repo list 2>/dev/null | grep -q '^cilium[[:space:]]'; then
+    log_info "Agregando repositorio cilium..."
+    helm repo add cilium https://helm.cilium.io
+    helm repo update
+fi
+
+log_info "Ejecutando: helm upgrade --install cilium cilium/cilium --version $CILIUM_VERSION --namespace kube-system -f $CILIUM_VALUES --wait"
+helm upgrade --install cilium cilium/cilium \
+    --version "$CILIUM_VERSION" \
+    --namespace kube-system \
+    -f "$CILIUM_VALUES" \
+    --wait --timeout 10m
+
+for _ in $(seq 1 60); do
+    kubectl get crd ciliumnetworkpolicies.cilium.io &>/dev/null && break
+    sleep 2
+done
+if ! kubectl get crd ciliumnetworkpolicies.cilium.io &>/dev/null; then
+    log_error "Cilium instalado pero falta el CRD ciliumnetworkpolicies.cilium.io."
+    exit 1
+fi
+kubectl wait --for=condition=Ready node --all --timeout=300s
+log_success "Cilium instalado correctamente."
 
 # ============================================
 # Fase 1: Foundation (Kustomize)

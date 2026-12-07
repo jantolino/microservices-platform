@@ -105,13 +105,15 @@ graph TD
 ### 🔧 Configuración inicial de Minikube
 
 ```bash
-minikube start --cpus=12 --memory=32768 --disk-size=100g --driver=docker --cni=cilium
-minikube start --cpus=8 --memory=20480 --disk-size=100g --driver=docker --cni=cilium
+minikube start --cpus=12 --memory=32768 --disk-size=100g --driver=docker --cni=false
+minikube start --cpus=8 --memory=20480 --disk-size=100g --driver=docker --cni=false
 minikube addons enable metrics-server
 minikube addons enable storage-provisioner
 ```
 
 **Importante:** Asegúrate de que el driver docker esté correctamente instalado y que tu usuario tenga permisos para ejecutar docker sin sudo.
+
+**CNI:** el cluster se crea **sin CNI** (`--cni=false`). `bootstrap.sh` instala Cilium por Helm en `kube-system` (values en `k8s/bootstrap/01-cilium/cilium-values.yaml`, con `cni.exclusive: false` por istio-cni) y `bootstrap-uninstall.sh` lo desinstala (`KEEP_CILIUM=true` lo conserva). Si el cluster ya trae otro Cilium (p. ej. `--cni=cilium`), `bootstrap.sh` aborta: recréalo sin CNI. En otras distribuciones aplica lo mismo, cluster sin CNI (k3s: `--flannel-backend=none --disable-network-policy`).
 
 ## 3. Estructura de Directorios
 
