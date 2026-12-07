@@ -15,6 +15,8 @@ metadata:
     argocd.argoproj.io/sync-wave: "3"
 spec:
   sources:
+    # Secret creado por Certificate platform-ca en platform-ca.yaml (no existe
+    # platform-ca-tls.yaml): solo se toma la clave pública ca.crt.
     - secret:
         name: platform-ca-tls
         key: ca.crt
@@ -49,6 +51,8 @@ metadata:
     argocd.argoproj.io/sync-wave: "3"
 spec:
   sources:
+    # Mismo origen: Secret platform-ca-tls emitido por Certificate platform-ca
+    # en platform-ca.yaml — solo ca.crt (público), nunca tls.key.
     - secret:
         name: platform-ca-tls
         key: ca.crt

@@ -6,6 +6,17 @@ app:
   trust:
     namespace: cert-manager
 
+# Requerido por el Bundle platform-ca-secret (target Secret para GitLab, que solo
+# acepta Secret en global.psql.ssl.secret). authorizedSecrets lista los ÚNICOS
+# nombres de Secret que trust-manager puede escribir (patch/delete/create) —
+# mínimo privilegio sobre authorizedSecretsAll. OJO: cualquier autorización
+# concede READ (get/list/watch) de TODOS los Secrets del cluster — limitación
+# de RBAC documentada por el chart; el write sigue restringido a esta lista.
+secretTargets:
+  enabled: true
+  authorizedSecrets:
+    - platform-ca-secret
+
 replicaCount: 1
 
 resources:

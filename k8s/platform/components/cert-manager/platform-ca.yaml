@@ -20,6 +20,10 @@ metadata:
 spec:
   isCA: true
   commonName: microservices-platform-ca
+  # ESTE Certificate es quien CREA el Secret platform-ca-tls (cert-manager lo
+  # materializa al emitir el CA). No hay platform-ca-tls.yaml: el nombre solo se
+  # referencia aquí (creador), en platform-ca-issuer (abajo) y en los Bundles de
+  # ca-configmaps.yaml (sources.secret).
   secretName: platform-ca-tls
   duration: 87600h # 10 años
   privateKey:
@@ -38,4 +42,4 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
 spec:
   ca:
-    secretName: platform-ca-tls
+    secretName: platform-ca-tls  # Secret emitido por el Certificate de arriba
