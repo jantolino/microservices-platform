@@ -62,3 +62,11 @@ helmCharts:
     releaseName: istio-ingressgateway
     namespace: istio-system
     valuesFile: istio-ingressgateway-values.yaml
+
+patches:
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: istio-ingressgateway
+    path: istio-ingressgateway-sync-wave-patch.yaml

@@ -3,7 +3,8 @@
 # Script para desinstalar los componentes instalados por bootstrap.sh
 # Ejecutar desde la raíz del repositorio: ./k8s/bootstrap-uninstall.sh
 # Orden de desinstalación (inverso a la instalación):
-# 1. Applications de ArgoCD en orden inverso de sync-wave (ArgoCD aún activo borra sus recursos)
+# 1. Applications de ArgoCD borradas en paralelo con un timeout global (ArgoCD aún activo borra sus recursos;
+#    las que no terminen se fuerzan y sus residuos los barren las fases 3-6)
 # 2. ArgoCD (Helm). El Redis standalone ya no se instala con bootstrap: se elimina
 #    en FASE 1 junto con su Application y sus recursos gestionados.
 # 3. Webhooks e instancias de CRDs con finalizers
@@ -62,6 +63,11 @@ CRD_GROUP_PATTERN="argoproj\.io$|cert-manager\.io$|external-secrets\.io$|redhatc
 ROOT_APP_NAME="platform-root"
 SECRETS_DIR="k8s/.secrets"
 
+# Ajustes de tiempo (sobrescribibles por entorno)
+APP_DELETE_TIMEOUT="${APP_DELETE_TIMEOUT:-300}"   # espera global del prune de todas las Applications
+NS_DELETE_TIMEOUT="${NS_DELETE_TIMEOUT:-180}"     # espera global del borrado de namespaces
+SCAN_PARALLELISM="${SCAN_PARALLELISM:-8}"         # kubectl get en paralelo durante las purgas
+
 # Funciones auxiliares
 namespace_exists() { kubectl get namespace "$1" &>/dev/null; }
 
@@ -83,40 +89,49 @@ list_platform_crds() {
 
 # Elimina todas las instancias de los CRDs de la plataforma quitando antes sus finalizers
 # (sus operadores ya no existen para procesarlos y bloquearían namespaces y CRDs).
+purge_instances_of_crd() {
+    local crd=$1 item ns name
+    for item in $(kubectl get "$crd" -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"/"}{.metadata.name}{"\n"}{end}' 2>/dev/null || true); do
+        ns="${item%%/*}"
+        name="${item#*/}"
+        strip_finalizers "$crd" "$name" "$ns"
+        if [ -n "$ns" ]; then
+            kubectl delete "$crd" "$name" -n "$ns" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+        else
+            kubectl delete "$crd" "$name" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+        fi
+        log_info "$crd $item eliminado"
+    done
+}
+
 purge_custom_resources() {
     log_step "Eliminando instancias residuales de CRDs de la plataforma..."
-    local crd item ns name
-    for crd in $(list_platform_crds); do
-        for item in $(kubectl get "$crd" -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"/"}{.metadata.name}{"\n"}{end}' 2>/dev/null || true); do
-            ns="${item%%/*}"
-            name="${item#*/}"
-            strip_finalizers "$crd" "$name" "$ns"
-            if [ -n "$ns" ]; then
-                kubectl delete "$crd" "$name" -n "$ns" --ignore-not-found --wait=false >/dev/null 2>&1 || true
-            else
-                kubectl delete "$crd" "$name" --ignore-not-found --wait=false >/dev/null 2>&1 || true
-            fi
-            log_info "$crd $item eliminado"
-        done
-    done
+    export -f strip_finalizers log_info purge_instances_of_crd
+    export GREEN NC
+    list_platform_crds | xargs -r -P "$SCAN_PARALLELISM" -I{} bash -c 'purge_instances_of_crd "$1"' _ {} || true
 }
 
 # Elimina objetos que siguen en etcd bajo los namespaces de la plataforma (huérfanos de un namespace forzado
 # o atascado); si sobreviven, reaparecen al recrear el namespace con el mismo nombre.
+purge_orphans_of_type() {
+    local r=$1 name ns
+    kubectl get "$r" -A -o jsonpath='{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' 2>/dev/null \
+        | grep -E "^($ns_regex) " \
+        | while read -r ns name; do
+            strip_finalizers "$r" "$name" "$ns"
+            kubectl delete "$r" "$name" -n "$ns" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+            log_info "$r/$name ($ns) eliminado"
+        done || true
+}
+
 purge_orphan_resources() {
     log_step "Eliminando objetos huérfanos de los namespaces de la plataforma..."
-    local r name ns
     local ns_regex
     ns_regex="$(IFS='|'; echo "${NAMESPACES[*]}")"
-    for r in $(kubectl api-resources --verbs=list,delete --namespaced -o name 2>/dev/null | grep -vE '^events(\.|$)' || true); do
-        kubectl get "$r" -A -o jsonpath='{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' 2>/dev/null \
-            | grep -E "^($ns_regex) " \
-            | while read -r ns name; do
-                strip_finalizers "$r" "$name" "$ns"
-                kubectl delete "$r" "$name" -n "$ns" --ignore-not-found --wait=false >/dev/null 2>&1 || true
-                log_info "$r/$name ($ns) eliminado"
-            done || true
-    done
+    export ns_regex GREEN NC
+    export -f strip_finalizers log_info purge_orphans_of_type
+    kubectl api-resources --verbs=list,delete --namespaced -o name 2>/dev/null | grep -vE '^events(\.|$)' \
+        | xargs -r -P "$SCAN_PARALLELISM" -I{} bash -c 'purge_orphans_of_type "$1"' _ {} || true
 }
 
 # Elimina las Applications mientras ArgoCD sigue activo para que borre sus recursos gestionados
@@ -133,21 +148,38 @@ delete_argocd_applications() {
         kubectl delete application "$ROOT_APP_NAME" -n argocd --timeout=60s >/dev/null 2>&1 || true
     fi
 
-    # Apps hijas en orden inverso de sync-wave (cluster-secret-store -> ... -> cert-manager)
-    local app
-    for app in $(kubectl get applications -n argocd \
-            -o jsonpath='{range .items[*]}{.metadata.annotations.argocd\.argoproj\.io/sync-wave}{"|"}{.metadata.name}{"\n"}{end}' 2>/dev/null \
-            | awk -F'|' '{ print ($1 == "" ? 0 : $1) "|" $2 }' \
-            | sort -t'|' -k1,1 -n -r \
-            | cut -d'|' -f2 || true); do
-        log_info "Eliminando Application $app y sus recursos..."
-        if kubectl delete application "$app" -n argocd --timeout=180s >/dev/null 2>&1; then
-            log_success "Application $app eliminada."
-        else
-            log_warning "Application $app no terminó en 180s; se fuerza y sus residuos se limpian después."
-            strip_finalizers application "$app" argocd
-            kubectl delete application "$app" -n argocd --ignore-not-found --wait=false >/dev/null 2>&1 || true
+    # Todas las apps hijas a la vez: ArgoCD hace el prune en cascada de cada una en paralelo
+    # y una sola espera global sustituye a la suma de timeouts por app.
+    local list_cmd='{range .items[*]}{.metadata.name}{"\n"}{end}'
+    local remaining app deadline last_log
+    remaining="$(kubectl get applications -n argocd -o jsonpath="$list_cmd" 2>/dev/null || true)"
+    if [ -z "$remaining" ]; then
+        return 0
+    fi
+    log_info "Eliminando $(echo "$remaining" | wc -l) Applications en paralelo (timeout global ${APP_DELETE_TIMEOUT}s)..."
+    kubectl delete applications -n argocd --all --wait=false >/dev/null 2>&1 || true
+
+    deadline=$((SECONDS + APP_DELETE_TIMEOUT))
+    last_log=$SECONDS
+    while :; do
+        remaining="$(kubectl get applications -n argocd -o jsonpath="$list_cmd" 2>/dev/null || true)"
+        if [ -z "$remaining" ]; then
+            log_success "Applications eliminadas."
+            break
         fi
+        if [ $SECONDS -ge $deadline ]; then
+            log_warning "Sin terminar en ${APP_DELETE_TIMEOUT}s: $(echo "$remaining" | tr '\n' ' '); se fuerzan y sus residuos se limpian después."
+            for app in $remaining; do
+                strip_finalizers application "$app" argocd
+            done
+            kubectl delete applications -n argocd --all --ignore-not-found --wait=false >/dev/null 2>&1 || true
+            break
+        fi
+        if [ $((SECONDS - last_log)) -ge 30 ]; then
+            log_info "Esperando prune de ArgoCD: $(echo "$remaining" | tr '\n' ' ')"
+            last_log=$SECONDS
+        fi
+        sleep 5
     done
 }
 
@@ -209,9 +241,11 @@ delete_platform_volumes() {
     mk_profile="$(kubectl config current-context 2>/dev/null || true)"
     if command -v minikube &>/dev/null && [ -n "$mk_profile" ] && minikube status -p "$mk_profile" &>/dev/null; then
         log_info "Eliminando datos residuales de /tmp/hostpath-provisioner en Minikube ($mk_profile)..."
+        local paths=""
         for ns in "${NAMESPACES[@]}"; do
-            minikube ssh -p "$mk_profile" -- "sudo rm -rf /tmp/hostpath-provisioner/$ns" >/dev/null 2>&1 || true
+            paths+=" /tmp/hostpath-provisioner/$ns"
         done
+        minikube ssh -p "$mk_profile" -- "sudo rm -rf$paths" >/dev/null 2>&1 || true
     fi
 }
 
@@ -241,6 +275,23 @@ force_delete_namespace() {
         | kubectl replace --raw "/api/v1/namespaces/$ns/finalize" -f - >/dev/null 2>&1 || true
 }
 
+# Namespaces de la plataforma que aún existen (una sola llamada a la API)
+pending_namespaces() {
+    local existing ns
+    existing="$(kubectl get namespaces -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null || true)"
+    for ns in "${NAMESPACES[@]}"; do
+        if grep -qx "$ns" <<<"$existing"; then
+            echo "$ns"
+        fi
+    done
+}
+
+PHASE_START=$SECONDS
+phase_done() {
+    log_info "⏱  $1: $((SECONDS - PHASE_START))s (acumulado: ${SECONDS}s)"
+    PHASE_START=$SECONDS
+}
+
 # ============================================
 # Inicio del script
 # ============================================
@@ -261,8 +312,9 @@ fi
 # ============================================
 # FASE 1: Applications de ArgoCD (ArgoCD aún activo elimina lo que gestiona)
 # ============================================
-log_step "FASE 1: Eliminando Applications de ArgoCD en orden inverso de sync-wave..."
+log_step "FASE 1: Eliminando Applications de ArgoCD en paralelo..."
 delete_argocd_applications
+phase_done "FASE 1"
 
 # ============================================
 # FASE 2: Componentes instalados con Helm por bootstrap.sh
@@ -276,6 +328,7 @@ if namespace_exists "argocd"; then
 else
     log_warning "Namespace argocd no existe, omitiendo ArgoCD."
 fi
+phase_done "FASE 2"
 
 
 # ============================================
@@ -287,6 +340,7 @@ log_step "FASE 3: Eliminando webhooks e instancias de CRDs..."
 delete_cluster_resources_by_name validatingwebhookconfiguration
 delete_cluster_resources_by_name mutatingwebhookconfiguration
 purge_custom_resources
+phase_done "FASE 3"
 
 # ============================================
 # FASE 4: Eliminar namespaces de Foundation
@@ -302,15 +356,29 @@ for ns in "${NAMESPACES[@]}"; do
     fi
 done
 
-for ns in "${NAMESPACES[@]}"; do
-    if namespace_exists "$ns" && ! wait_for_namespace_deletion "$ns" 180; then
-        log_error "Namespace $ns atascado en Terminating. Limpiando residuos y forzando..."
-        purge_custom_resources
-        purge_orphan_resources
-        force_delete_namespace "$ns"
-        wait_for_namespace_deletion "$ns" 30 || log_error "Namespace $ns sigue presente; revísalo con: kubectl get namespace $ns -o yaml"
+# Una única espera global (los 13 borrados corren a la vez) y, si alguno se atasca,
+# una sola purga de residuos para todos en lugar de una por namespace.
+ns_deadline=$((SECONDS + NS_DELETE_TIMEOUT))
+while :; do
+    mapfile -t pending_ns < <(pending_namespaces)
+    if [ ${#pending_ns[@]} -eq 0 ] || [ $SECONDS -ge $ns_deadline ]; then
+        break
     fi
+    sleep 3
 done
+
+if [ ${#pending_ns[@]} -gt 0 ]; then
+    log_error "Namespaces atascados en Terminating: ${pending_ns[*]}. Limpiando residuos y forzando..."
+    purge_custom_resources
+    purge_orphan_resources
+    for ns in "${pending_ns[@]}"; do
+        force_delete_namespace "$ns"
+    done
+    for ns in "${pending_ns[@]}"; do
+        wait_for_namespace_deletion "$ns" 30 || log_error "Namespace $ns sigue presente; revísalo con: kubectl get namespace $ns -o yaml"
+    done
+fi
+phase_done "FASE 4"
 
 # ============================================
 # FASE 5: Volúmenes persistentes y datos residuales
@@ -319,6 +387,7 @@ purge_orphan_resources
 
 log_step "FASE 5: Eliminando volúmenes persistentes de la plataforma..."
 delete_platform_volumes
+phase_done "FASE 5"
 
 # ============================================
 # FASE 6: CRDs, RBAC de clúster y StorageClasses
@@ -352,6 +421,7 @@ for ccnp in "${CLUSTERWIDE_POLICIES[@]}"; do
         fi
     fi
 done
+phase_done "FASE 6"
 
 # ============================================
 # FASE 7: Verificación final

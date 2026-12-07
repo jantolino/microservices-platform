@@ -307,10 +307,19 @@ vault_ensure_os_admin_hash() {
     log_info "Generando admin-password-hash (bcrypt) para OpenSearch..."
 
     pass="$(vault_cmd env VAULT_TOKEN="$token" vault kv get -field=admin-password "$path")"
-    hash="$(kubectl run os-admin-hashgen --rm -i --restart=Never -n "$NAMESPACE_VAULT" \
-        --image=httpd:2.4-alpine -- htpasswd -bnBC 10 "" "$pass" | cut -d: -f2 | tr -d '\r')"
-    if [[ "$hash" != \$2y\$* ]]; then
-        log_error "No se pudo generar el hash bcrypt (salida: '$hash')."
+    if [ -z "$pass" ]; then
+        log_error "admin-password no existe en $path; no se puede derivar el hash."
+        exit 1
+    fi
+
+    # kubectl run --rm puede imprimir el mensaje 'pod deleted' por stdout: se
+    # extrae únicamente la cadena bcrypt ($2[aby]$cost$salt+hash, 60 chars).
+    local raw
+    raw="$(kubectl run os-admin-hashgen --rm -i --quiet --restart=Never -n "$NAMESPACE_VAULT" \
+        --image=httpd:2.4-alpine -- htpasswd -bnBC 10 "" "$pass" | tr -d '\r')"
+    hash="$(printf '%s\n' "$raw" | grep -o '\$2[aby]\$[0-9]\{2\}\$[./A-Za-z0-9]\{53\}' | head -n1)"
+    if [ -z "$hash" ]; then
+        log_error "No se pudo generar el hash bcrypt (salida: '$raw')."
         exit 1
     fi
     vault_cmd env VAULT_TOKEN="$token" vault kv patch "$path" admin-password-hash="$hash" >/dev/null

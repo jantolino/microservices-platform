@@ -69,7 +69,7 @@ config:
         http_passwd: "${OPENSEARCH_PASSWORD}"
         tls: "true"
         tls.verify: "true"
-        tls.ca: "/fluent-bit/etc/certs/ca.crt"
+        tls.ca_file: "/fluent-bit/etc/certs/ca.crt"
         suppress_type_name: "true"
         replace_dots: "true"
         retry_limit: "false"

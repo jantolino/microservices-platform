@@ -1,0 +1,10 @@
+# El Deployment del gateway usa `image: auto`: el webhook de inyección de istiod lo
+# sustituye al crear el pod. Si el pod nace antes de que istiod esté Ready, queda con
+# image "auto" para siempre (ImagePullBackOff). Wave 1 = ArgoCD espera a que istiod
+# (wave 0, sin anotación) esté Healthy antes de crear el gateway.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: istio-ingressgateway
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
