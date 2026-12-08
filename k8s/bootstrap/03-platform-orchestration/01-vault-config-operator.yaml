@@ -5,11 +5,11 @@ metadata:
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
-    platform.dev/wave: "n3"
+    platform.dev/wave: "n6"
     platform.dev/stage: component
     platform.dev/group: secrets-manager
   annotations:
-    argocd.argoproj.io/sync-wave: "-3"
+    argocd.argoproj.io/sync-wave: "-6"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:

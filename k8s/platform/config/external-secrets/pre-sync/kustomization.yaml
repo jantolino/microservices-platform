@@ -2,7 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 # Agrupación por tipo: todos los ClusterSecretStore de la plataforma.
-# Dependen del CRD instalado por external-secrets (wave -5) y de Vault (wave -4),
+# Dependen del CRD instalado por external-secrets y de Vault (wave -7),
 # por lo que se despliegan en una wave posterior vía la Application de ArgoCD.
 
 resources:

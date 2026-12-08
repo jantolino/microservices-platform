@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - pgadmin-es.yaml
+  - pgadmin-network-policy.yaml
+
+patches:
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: pgadmin
+    path: pgadmin-env-patch.yaml
+
+helmCharts:
+  - name: pgadmin4
+    repo: https://helm.runix.net
+    version: 1.72.0
+    releaseName: pgadmin4
+    namespace: data-services
+    valuesFile: pgadmin-values.yaml

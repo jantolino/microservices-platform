@@ -4,6 +4,8 @@ metadata:
   name: pgadmin
   labels:
     part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
 spec:
   template:
     spec:
