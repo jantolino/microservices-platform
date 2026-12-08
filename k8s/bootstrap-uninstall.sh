@@ -247,6 +247,10 @@ delete_platform_volumes() {
             paths+=" /tmp/hostpath-provisioner/$ns"
         done
         minikube ssh -p "$mk_profile" -- "sudo rm -rf$paths" >/dev/null 2>&1 || true
+    else
+        log_warning "No se pudo acceder a Minikube (perfil '$mk_profile'): se OMITE la limpieza de /tmp/hostpath-provisioner."
+        log_warning "Si el nodo conserva datos de PVCs con el mismo nombre, Postgres/Vault podrían arrancar con datos viejos."
+        log_warning "Limpia a mano: minikube ssh -p <perfil> -- 'sudo rm -rf /tmp/hostpath-provisioner/*'"
     fi
 }
 
