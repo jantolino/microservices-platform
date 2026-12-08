@@ -23,6 +23,15 @@ cr:
       namespace: monitoring
       ingress:
         enabled: false      # el edge lo da el HTTPRoute de config/kiali/
+      # El chart no fija resources en el Deployment de Kiali (default upstream 10m/64Mi):
+      # el LimitRange de monitoring exige min.cpu=50m y min.memory=64Mi por contenedor.
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 500m         # dentro del max del LimitRange (1600m) y del quota de monitoring
+          memory: 512Mi
     external_services:
       prometheus:
         # Kiali asume prometheus.istio-system:9090 por defecto: apuntar al Service real
