@@ -1,41 +1,45 @@
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# Flujos post-deploy de RabbitMQ (migrado de NP nativa a CNP por el estándar
+# Cilium-only, refactor 1:1): scrape de Prometheus, gestión del operador y UI
+# desde el edge. Complementa rabbitmq-zero-trust en components/.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: rabbitmq-config-zero-trust
   namespace: data-services
 spec:
-  podSelector:
+  endpointSelector:
     matchLabels:
       app.kubernetes.io/name: rabbitmq
-  policyTypes:
-    - Ingress
   ingress:
     # Prometheus: scrape del plugin de métricas
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: prometheus
-      ports:
-        - port: 15692
-    # Operador de RabbitMQ: gestión del clúster (F2 dual: HTTPS 15671 + HTTP 15672)
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: rabbitmq-cluster-operator
-      ports:
-        - port: 15671
-        - port: 15672
-    # istio-ingressgateway: UI de administración (istio-system exento: sin egress CNP)
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: istio-system
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: istio-ingressgateway
-      ports:
-        - port: 15671
-        - port: 15672
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "15692"
+              protocol: TCP
+    # Operador de RabbitMQ: gestión del clúster (F2 dual: HTTPS 15671 + HTTP
+    # 15672). Mismo ns: sin label de namespace en el selector.
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: rabbitmq-cluster-operator
+      toPorts:
+        - ports:
+            - port: "15671"
+              protocol: TCP
+            - port: "15672"
+              protocol: TCP
+    # istio-ingressgateway: UI de administración (istio-system exento: sin
+    # egress CNP)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            app.kubernetes.io/name: istio-ingressgateway
+      toPorts:
+        - ports:
+            - port: "15671"
+              protocol: TCP
+            - port: "15672"
+              protocol: TCP

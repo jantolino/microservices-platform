@@ -1,0 +1,21 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: headlamp-metrics
+  namespace: headlamp
+  labels:
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: headlamp
+  namespaceSelector:
+    matchNames:
+      - headlamp
+  endpoints:
+    # El Service expone 80 -> contenedor 4466; el endpoint /metrics vive en el
+    # mismo puerto HTTP del backend (HEADLAMP_CONFIG_METRICS_ENABLED en values).
+    # Puerto `http` verificado con helm template (80 -> targetPort http).
+    - port: http
+      path: /metrics
+      interval: 30s

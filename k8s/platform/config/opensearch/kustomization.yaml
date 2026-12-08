@@ -4,5 +4,6 @@ kind: Kustomization
 resources:
   - opensearch-network-policy.yaml
   - opensearch-dashboards-ingress-route.yaml
-  # opensearch-tls.yaml MOVIDO a components/cert-manager/ (sync-wave 2):
-  # el Certificate debe emitirse antes de que el STS monte el Secret.
+  - opensearch-service-monitor.yaml
+  # opensearch-tls.yaml MOVIDO a components/cert-manager/identity-management/
+  # (sync-wave 2): el Certificate debe emitirse antes de que el STS monte el Secret.

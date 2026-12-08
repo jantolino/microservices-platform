@@ -6,10 +6,11 @@
 # o un prune de esta Application podría intentar eliminar el namespace entero
 # (con todo lo que corre dentro).
 #
-# Lista de enrollment (decisión ADR): data-services, monitoring, repositories,
-# devops-tools, notifications, microservices. istio-system queda EXENTO (100% sin
-# mesh gestionado). En ambient no hay sidecars: los pods corriendo se capturan
-# sin restart en cuanto aparece el label.
+# Lista de enrollment: TODOS los namespaces de foundation EXCEPTO istio-system
+# (queda EXENTO por ADR: el control plane no se captura a sí mismo; ztunnel y
+# istio-cni corren en host-network). Amplía la lista original de 6 del ADR.
+# En ambient no hay sidecars: los pods corriendo se capturan sin restart en
+# cuanto aparece el label.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -59,6 +60,60 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: microservices
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: argocd
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cert-manager
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: headlamp
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kiali-operator
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: secrets-manager
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: security
   labels:
     istio.io/dataplane-mode: ambient
   annotations:

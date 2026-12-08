@@ -1,82 +1,78 @@
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# Flujos post-deploy de gitlab-webservice (migrado de NP nativa a CNP por el
+# estándar Cilium-only, refactor 1:1). Complementa las CNPs de pre-sync
+# (bootstrap, subcharts modernos y certmanager-webhook).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: gitlab-config-postsync-zero-trust
   namespace: repositories
 spec:
-  podSelector:
+  endpointSelector:
     matchLabels:
       release: gitlab
       app: webservice # Labels legacy del chart 9.11.2 (no app.kubernetes.io/instance)
-  policyTypes:
-    - Ingress
-    - Egress
   ingress:
-    # 1. Traffik (Para la UI y HTTPS)
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: istio-system
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: istio-ingressgateway
-      ports:
-        - port: 8080
-        - port: 8181 # Si expones el SSH internal
-    # 2. ArgoCD (Para clonar repos)
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: argocd
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: argocd-server
-      ports:
-        - port: 8080
-    # 3. Prometheus (Scrape de métricas)
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: prometheus
-      ports:
-        - port: 8080
+    # 1. istio-ingressgateway (UI y HTTPS, gitlab.dev.lab)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            app.kubernetes.io/name: istio-ingressgateway
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+            - port: "8181" # SSH interno si se expone
+              protocol: TCP
+    # 2. ArgoCD (para clonar repos)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-server
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # 3. Prometheus (scrape de métricas)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
     # 4. Jenkins (controller + agentes efímeros): clone/pipelines CI-CD.
     #    El egress del lado cliente está en config/jenkins/jenkins-network-policy.yaml.
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: devops-tools
-          podSelector:
-            matchExpressions:
-              - key: app.kubernetes.io/name
-                operator: In
-                values:
-                  - jenkins
-                  - jenkins-agent
-      ports:
-        - port: 8080
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: devops-tools
+        - matchExpressions:
+            - key: app.kubernetes.io/name
+              operator: In
+              values:
+                - jenkins
+                - jenkins-agent
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
   egress:
     # 1. Hacia Postgres
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: data-services
-          podSelector:
-            matchLabels:
-              cnpg.io/cluster: postgres
-      ports:
-        - port: 5432
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: data-services
+            cnpg.io/cluster: postgres
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
     # 2. Hacia Redis
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: data-services
-          podSelector:
-            matchLabels:
-              app: redis
-              redis_setup_type: standalone
-      ports:
-        - port: 6379
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: data-services
+            app: redis
+            redis_setup_type: standalone
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP

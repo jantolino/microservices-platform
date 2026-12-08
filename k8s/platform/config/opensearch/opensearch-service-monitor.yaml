@@ -1,0 +1,28 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: opensearch-metrics
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: opensearch
+      app.kubernetes.io/instance: opensearch
+  namespaceSelector:
+    matchNames:
+      - monitoring
+  endpoints:
+    # DEPENDENCIA: requiere el plugin prometheus-exporter de OpenSearch
+    # (endpoint /_prometheus/metrics en :9200). Sin el plugin el target da 404.
+    # Verificado en el render: opensearch-cluster-master expone `http`:9200,
+    # `transport`:9300 y `metrics`:9600 (agente Performance Analyzer — si se
+    # quiere scrapear ese agente en vez del plugin, cambiar port a `metrics`
+    # y path a /metrics).
+    - port: http
+      path: /_prometheus/metrics
+      scheme: https
+      interval: 30s
+      tlsConfig:
+        insecureSkipVerify: true # FASE 1 (certs demo); usar CA en FASE 2

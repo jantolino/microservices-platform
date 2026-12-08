@@ -1,44 +1,44 @@
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# Flujos post-deploy de argocd-server (migrado de NP nativa a CNP por el
+# estándar Cilium-only, refactor 1:1): UI/gRPC desde el edge, scrape de
+# Prometheus y egress a GitLab para clonar repos.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: argocd-config-zero-trust
   namespace: argocd
 spec:
-  podSelector:
+  endpointSelector:
     matchLabels:
       app.kubernetes.io/name: argocd-server # Protege el server principal
-  policyTypes:
-    - Ingress
-    - Egress
   ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: istio-system
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: istio-ingressgateway
-      ports:
-        - port: 8080
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: prometheus
-      ports:
-        - port: 8080 # Puerto por defecto de métricas de ArgoCD
+    # istio-ingressgateway: UI + gRPC (argocd.dev.lab)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            app.kubernetes.io/name: istio-ingressgateway
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # Prometheus: scrape de métricas
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
   egress:
     # Clonar repos de GitLab (HTTPS)
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: repositories
-          podSelector:
-            matchLabels:
-              release: gitlab
-              app: webservice
-      ports:
-        - port: 8080
-        - port: 8181
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: repositories
+            release: gitlab
+            app: webservice
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+            - port: "8181"
+              protocol: TCP

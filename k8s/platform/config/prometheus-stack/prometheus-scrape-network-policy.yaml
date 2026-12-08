@@ -178,6 +178,23 @@ spec:
               protocol: TCP
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: data-services
+            app: redis
+            redis_setup_type: standalone
+      toPorts:
+        - ports:
+            - port: "9121"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: notifications
+            app.kubernetes.io/name: mailpit
+      toPorts:
+        - ports:
+            - port: "8025"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
             k8s-app: kube-dns
       toPorts:
@@ -212,7 +229,7 @@ spec:
             - port: "10250"
               protocol: TCP
     # DNS: lo concede la CCNP dns-allowlist-clusterwide (L7); una regla L4 aquí lo anularía
-    # Pendiente: redis (exporter), redis-insight y pgadmin no exponen /metrics hoy
+    # Pendiente: redis-insight y pgadmin no exponen /metrics hoy (redis sí: 9121 arriba)
 ---
 # Alertmanager: recibe alertas de Prometheus, sirve su UI (istio-ingressgateway) y el datasource de
 # Grafana; envía correo a Mailpit (SMTP, puerto del POD 1025: el Service expone 25).

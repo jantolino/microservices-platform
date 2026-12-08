@@ -9,6 +9,13 @@ config:
   # Cada usuario se autentica con su propio token (nunca el del ServiceAccount del pod)
   unsafeUseServiceAccountToken: false
 
+# Métricas Prometheus del backend: expone /metrics en el puerto principal 4466
+# (deshabilitado por defecto upstream). Verificado con helm template: `env` se
+# inyecta tal cual en el contenedor headlamp.
+env:
+  - name: HEADLAMP_CONFIG_METRICS_ENABLED
+    value: "true"
+
 # El chart enlaza por defecto su ServiceAccount a cluster-admin; se desactiva.
 # El acceso se otorga por usuario en config/headlamp/ (RBAC de solo lectura).
 clusterRoleBinding:

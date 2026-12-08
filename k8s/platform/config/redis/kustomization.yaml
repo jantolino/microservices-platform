@@ -3,3 +3,4 @@ kind: Kustomization
 
 resources:
   - redis-service-monitor.yaml
+  - redis-network-policy.yaml

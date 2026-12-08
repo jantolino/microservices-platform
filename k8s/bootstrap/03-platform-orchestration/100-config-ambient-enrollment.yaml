@@ -9,10 +9,12 @@ metadata:
     platform.dev/stage: config
     platform.dev/group: service-mesh
   annotations:
-    # Wave 14 (última): enrolla los namespaces en ambient UNA VEZ desplegados todos
-    # los componentes. Requiere istio+ztunnel (wave -6) ya arriba. En ambient no hay
-    # sidecars: el label captura los pods corriendo sin restart. Los manifests son
-    # kind: Namespace parciales con Prune=false (ver config/ambient-enrollment/).
+    # Wave 100 (primera del bloque config 1xx): enrolla los 12 namespaces en
+    # ambient UNA VEZ desplegados todos los componentes (waves 00-13). Solo
+    # requiere istio+ztunnel (wave 00) ya arriba — no depende de las demás
+    # configs. En ambient no hay sidecars: el label captura los pods corriendo
+    # sin restart. Los manifests son kind: Namespace parciales con Prune=false
+    # (ver config/ambient-enrollment/).
     argocd.argoproj.io/sync-wave: "100"
   finalizers:
     - resources-finalizer.argocd.argoproj.io

@@ -8,11 +8,18 @@ metadata:
 spec:
   selector:
     matchLabels:
-      app.kubernetes.io/name: redis # Etiqueta estándar de Bitnami
+      # Labels reales verificadas del StatefulSet/Service del ot-operator
+      # (no usa app.kubernetes.io/name de Bitnami).
+      app: redis
+      redis_setup_type: standalone
   namespaceSelector:
     matchNames:
       - data-services
   endpoints:
+    # Puerto del exporter (sidecar :9121, VERIFICADO en render del chart) que
+    # expone el Service generado por el ot-operator en runtime. Nombre del
+    # puerto NO VERIFICADO (el Service lo crea el operador, no el chart): si
+    # usa otro nombre, cambiar a `port: "9121"` o `targetPort`.
     - port: http-metrics
       path: /metrics
       interval: 30s

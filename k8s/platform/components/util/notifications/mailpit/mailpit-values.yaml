@@ -25,6 +25,10 @@ extraEnvVars:
     value: "500"
   - name: MP_MAX_AGE
     value: "720h"
+  # Métricas Prometheus en modo integrado: /metrics en el mismo puerto de la UI
+  # (8025, sin server aparte). ServiceMonitor en config/mailpit/.
+  - name: MP_ENABLE_PROMETHEUS
+    value: "true"
 
 resources:
   requests:

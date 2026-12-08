@@ -1,0 +1,27 @@
+# Scrape de Prometheus -> exporter del Redis standalone (post-deploy).
+# Complementa redis-zero-trust en components/ (consumidores GitLab/redis-insight).
+# Egress del lado cliente: prometheus-scrape-network-policy (:9121) en
+# config/prometheus-stack/.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: redis-config-zero-trust
+  namespace: data-services
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app: redis
+      redis_setup_type: standalone
+  ingress:
+    # Métricas del sidecar exporter (oliver006/redis_exporter, :9121) desde
+    # Prometheus (ServiceMonitor en este mismo kustomization).
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9121"
+              protocol: TCP

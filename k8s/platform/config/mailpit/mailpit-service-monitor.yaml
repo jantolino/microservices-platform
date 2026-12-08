@@ -1,0 +1,21 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: mailpit-metrics
+  namespace: notifications
+  labels:
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mailpit
+  namespaceSelector:
+    matchNames:
+      - notifications
+  endpoints:
+    # /metrics integrado en el puerto de la UI (8025) — MP_ENABLE_PROMETHEUS=true
+    # en values. El Service mailpit-http es el que expone 8025.
+    # Puerto `http` verificado con el render del chart (8025 -> targetPort http).
+    - port: http
+      path: /metrics
+      interval: 30s

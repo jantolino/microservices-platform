@@ -1,24 +1,54 @@
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# Flujos post-deploy de Mailpit (fichero UNIFICADO — funde la antigua NP
+# nativa de UI y el CNP de SMTP en un solo CNP por el estándar Cilium-only):
+# UI desde el edge, SMTP desde consumidores y scrape de Prometheus.
+# Complementa mailpit-zero-trust en components/ (DNS + probes).
+# Egress del lado cliente: cada consumidor con su propia regla
+# (ej. Alertmanager -> Mailpit en config/prometheus-stack/).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: mailpit-config-zero-trust
   namespace: notifications
   labels:
     part-of: microservices-platform
 spec:
-  podSelector:
+  endpointSelector:
     matchLabels:
       app.kubernetes.io/name: mailpit
-  policyTypes:
-    - Ingress
   ingress:
     # istio-ingressgateway: UI web de Mailpit (puerto del pod 8025)
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: istio-system
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: istio-ingressgateway
-      ports:
-        - port: 8025
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            app.kubernetes.io/name: istio-ingressgateway
+      toPorts:
+        - ports:
+            - port: "8025"
+              protocol: TCP
+    # Prometheus: scrape de /metrics (mismo puerto UI, MP_ENABLE_PROMETHEUS=true
+    # en values; ServiceMonitor en este kustomization)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "8025"
+              protocol: TCP
+    # SMTP desde los namespaces consumidores de correo de la plataforma.
+    # El Service expone 25, pero targetPort=smtp (1025): Cilium filtra por el
+    # puerto del POD (endpoint), no por el del Service. Con "25" todo el correo
+    # llegaba DROPPED (hallazgo C-03 del informe de validación).
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: repositories
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: devops-tools
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: microservices
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "1025"
+              protocol: TCP

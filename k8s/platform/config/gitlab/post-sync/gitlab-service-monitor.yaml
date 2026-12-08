@@ -8,7 +8,10 @@ metadata:
 spec:
   selector:
     matchLabels:
-      app: gitlab-webservice-default # GitLab usa una nomenclatura de labels particular
+      # Labels del Service webservice (chart 9.11.2): app=<componente>,
+      # release=gitlab — verificado en los templates del cluster.
+      app: webservice
+      release: gitlab
   namespaceSelector:
     matchNames:
       - repositories
