@@ -1,5 +1,5 @@
 # kiali-operator (repo https://kiali.org/helm-charts). Claves NO VERIFICADO
-# (helm show values kiali/kiali-operator --version 1.40.0).
+# (helm show values kiali/kiali-operator --version 2.35.0).
 resources:
   requests:
     cpu: 50m

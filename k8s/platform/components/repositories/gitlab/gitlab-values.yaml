@@ -55,15 +55,12 @@ global:
       secret: gitlab-postgres-password
       key: password
     # TLS de aplicación (F3): verify-full contra la CA de la plataforma.
-    # global.psql.ssl.secret/keyMapping: el Secret platform-ca-secret lo
-    # materializa trust-manager en este ns (Bundle platform-ca-secret,
-    # components/cert-manager/ca-configmaps.yaml). NO VERIFICADO los nombres
-    # exactos de campo en chart 10.6.3 — re-verificar con helm show values.
-    sslmode: verify-full
-    ssl:
-      secret: platform-ca-secret
-      keyMapping:
-        sslrootcert: sslrootcert.pem
+    # global.psql.ssl NO se usa: el chart lo trata como mutual TLS y aborta el render
+    # ("Missing required key name of SQL client certificate", verificado con helm template
+    # 10.6.3) y Postgres no exige cert de cliente. En su lugar el Secret platform-ca-secret
+    # (trust-manager, components/cert-manager/ca-configmaps.yaml) se monta con extraVolumes
+    # en webservice/sidekiq/migrations y libpq verifica con PGSSLMODE/PGSSLROOTCERT
+    # (global.extraEnv, abajo).
 
   metrics:
     enabled: true
@@ -85,6 +82,10 @@ global:
 
   kas:
     enabled: false
+
+  extraEnv:
+    PGSSLMODE: verify-full
+    PGSSLROOTCERT: /platform-ca/sslrootcert.pem
 
 nginx-ingress:
   enabled: false
@@ -126,6 +127,14 @@ gitlab:
     maxReplicas: 1
     ingress:
       enabled: false   # nginx-ingress no existe; el HTTPRoute del Gateway de Istio hace el routing
+    extraVolumes: |
+      - name: platform-ca
+        secret:
+          secretName: platform-ca-secret
+    extraVolumeMounts: |
+      - name: platform-ca
+        mountPath: /platform-ca
+        readOnly: true
     resources:
       requests:
         cpu: 100m
@@ -138,6 +147,14 @@ gitlab:
     logLevel: debug
     minReplicas: 1
     maxReplicas: 1
+    extraVolumes: |
+      - name: platform-ca
+        secret:
+          secretName: platform-ca-secret
+    extraVolumeMounts: |
+      - name: platform-ca
+        mountPath: /platform-ca
+        readOnly: true
     # resources es global a todos los pods de `sidekiq.pods` (all-in-1)
     resources:
       requests:
@@ -168,6 +185,14 @@ gitlab:
         memory: 256Mi
 
   migrations:
+    extraVolumes: |
+      - name: platform-ca
+        secret:
+          secretName: platform-ca-secret
+    extraVolumeMounts: |
+      - name: platform-ca
+        mountPath: /platform-ca
+        readOnly: true
     resources:
       requests:
         cpu: 100m

@@ -14,12 +14,12 @@ resources:
   - kiali-operator-network-policy.yaml
   - kiali-network-policy.yaml
 
-# Versión 1.40.0 NO VERIFICADO (la serie vigente de Kiali puede ser otra):
-# `helm search repo kiali/kiali-operator --versions` antes del push.
+# 2.35.0 = release vigente (2026-11-16, kiali.io/news/release-notes); la serie 1.x
+# no soporta Istio ambient. Confirmar con `helm search repo kiali/kiali-operator --versions`.
 helmCharts:
   - name: kiali-operator
     repo: https://kiali.org/helm-charts
-    version: 1.40.0
+    version: 2.35.0
     releaseName: kiali-operator
     namespace: kiali-operator
     valuesFile: kiali-operator-values.yaml
