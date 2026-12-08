@@ -1,0 +1,65 @@
+# Enrollment ambient: un documento parcial por namespace a enrolar en el mesh.
+# Los objetos Namespace ya existen (los crea foundation): esto SOLO añade el label
+# istio.io/dataplane-mode=ambient via ServerSideApply — no pisa los demás campos.
+#
+# GUARDARRAÍL: `Prune=false` es OBLIGATORIO en cada documento. Sin él, un delete
+# o un prune de esta Application podría intentar eliminar el namespace entero
+# (con todo lo que corre dentro).
+#
+# Lista de enrollment (decisión ADR): data-services, monitoring, repositories,
+# devops-tools, notifications, microservices. istio-system queda EXENTO (100% sin
+# mesh gestionado). En ambient no hay sidecars: los pods corriendo se capturan
+# sin restart en cuanto aparece el label.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: data-services
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: repositories
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: devops-tools
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: notifications
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: microservices
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false

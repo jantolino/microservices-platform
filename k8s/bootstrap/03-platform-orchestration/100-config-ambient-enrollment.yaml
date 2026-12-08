@@ -1,0 +1,39 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: config-ambient-enrollment
+  namespace: argocd
+  labels:
+    platform.dev/part-of: microservices-platform
+    platform.dev/wave: "100"
+    platform.dev/stage: config
+    platform.dev/group: service-mesh
+  annotations:
+    # Wave 14 (última): enrolla los namespaces en ambient UNA VEZ desplegados todos
+    # los componentes. Requiere istio+ztunnel (wave -6) ya arriba. En ambient no hay
+    # sidecars: el label captura los pods corriendo sin restart. Los manifests son
+    # kind: Namespace parciales con Prune=false (ver config/ambient-enrollment/).
+    argocd.argoproj.io/sync-wave: "100"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/jantolino/microservices-platform.git
+    targetRevision: HEAD
+    path: k8s/platform/config/ambient-enrollment
+  destination:
+    server: https://kubernetes.default.svc
+    # SIN namespace: solo gestiona recursos cluster-scoped (kind: Namespace).
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

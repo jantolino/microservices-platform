@@ -14,14 +14,7 @@ labels:
 resources:
   - cert-manager-network-policy.yaml
   - trust-manager-network-policy.yaml
-  # PKI interna — sync-wave interna: chart(0) → issuers+CA(1) → certs(2) → bundle(3)
-  - platform-ca.yaml            # movido desde config/platform-tls/ (wave 1)
-  - platform-tls-cert.yaml      # wildcard *.dev.lab → ns istio-system (wave 2)
-  - opensearch-tls.yaml         # movido desde config/opensearch/ (wave 2)
-  - rabbitmq-amqp-tls.yaml      # AMQPS :5671 → ns data-services (wave 2)
-  - postgres-tls.yaml           # serverTLSSecret del Cluster CNPG → ns data-services (wave 2)
-  - prometheus-server-tls.yaml  # server :9090 TLS → ns monitoring (wave 2; flip pendiente)
-  - ca-configmaps.yaml          # Bundle trust-manager → ConfigMap platform-ca por ns (wave 3)
+  - identity-management
 
 helmCharts:
   - name: cert-manager
@@ -30,6 +23,7 @@ helmCharts:
     releaseName: cert-manager
     namespace: cert-manager
     valuesFile: cert-manager-values.yaml
+
   # trust-manager: distribuye ca.crt del Secret platform-ca-tls como ConfigMap
   # `platform-ca` por namespace consumidor (ver ca-configmaps.yaml).
   # Versión NO VERIFICADO en repo — re-verificar la vigente antes del push.
