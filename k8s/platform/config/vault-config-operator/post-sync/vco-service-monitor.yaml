@@ -1,0 +1,24 @@
+# Scrape del Vault Config Operator. El chart (values: enableMonitoring=false)
+# puede crear su propio ServiceMonitor, pero se usa el patrón del repo: SM
+# declarativo en config/ como los demás componentes.
+# Verificado en clúster: vault-config-operator-controller-manager-metrics-service
+# expone :8443 vía kube-rbac-proxy (TLS self-signed) → insecureSkipVerify.
+# El selector casa los labels DEL SERVICE (control-plane=vault-config-operator),
+# no los del pod (que sí lleva app.kubernetes.io/name).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: vault-config-operator
+  namespace: secrets-manager
+  labels:
+    part-of: microservices-platform
+spec:
+  selector:
+    matchLabels:
+      control-plane: vault-config-operator
+  endpoints:
+    - port: "8443"
+      scheme: https
+      tlsConfig:
+        insecureSkipVerify: true
+      interval: 30s

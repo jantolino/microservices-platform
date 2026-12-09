@@ -29,6 +29,14 @@ spec:
               protocol: TCP
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: secrets-manager
+            app.kubernetes.io/name: vault-config-operator
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: data-services
             cnpg.io/cluster: postgres
       toPorts:

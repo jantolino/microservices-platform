@@ -6,27 +6,33 @@
 # o un prune de esta Application podría intentar eliminar el namespace entero
 # (con todo lo que corre dentro).
 #
-# Lista de enrollment por fases (Opción B: compatibilidad ambient vive en
-# config/<componente>/*-network-policy.yaml; components/ se mantienen puros).
+# Lista FINAL de enrollment (matriz 2026-12-09): 11 namespaces DENTRO —
+# data-services, monitoring, repositories, devops-tools, notifications,
+# microservices, headlamp, kiali-operator, secrets-manager, security y
+# cert-manager. La captura es solo L4 + mTLS PERMISSIVE: no existe ningún
+# PeerAuthentication ni AuthorizationPolicy en el repo.
 #
-# ACTIVOS: data-services, headlamp y monitoring — los únicos namespaces
-# desplegados Y con fallback ambient ya presente en su capa config
-# (host/remote-node por la captura de ztunnel). El label captura el tráfico
-# AL INSTANTE: un namespace solo se descomenta cuando su config lleva el
-# fallback (esta Application sync-wave 200 va DESPUÉS de todas las configs).
+# Motivo de peso: ESO/VCO -> Vault:8200 va en HTTP plano con credenciales
+# (Vault sin TLS nativo); ambient lo cifra con identidad por workload sin
+# tocar ni el chart de Vault ni la config de ESO.
 #
-# PENDIENTES (comentados): descomentar al desplegar sus componentes con el
-# fallback ya añadido en su config.
+# El label captura el tráfico AL INSTANTE (pods corriendo se capturan sin
+# restart; las conexiones TCP ya abiertas siguen fuera hasta reconnect ->
+# restart de clientes keepalive como ESO/VCO tras el sync).
 #
-# EXCLUIDOS PERMANENTES (bloques finales, NO descomentar):
-#  - istio-system ni aparece (control plane no se captura a sí mismo;
-#    ztunnel/istio-cni en host-network)
-#  - argocd: GitOps no puede depender del mesh que despliega — si ambient
-#    rompe sus CNPs la plataforma pierde autorreparación
-#  - cert-manager: apiserver→webhook llegaría vía ztunnel y no casaría con
-#    fromEntities: kube-apiserver
-#  - secrets-manager (vault) y security (ESO): si ESO→vault muere, ningún
-#    componente recibe sus Secrets
+# EXCLUIDOS PERMANENTES:
+#  - argocd: plano de recuperación — si el mesh enferma, Argo es la única
+#    herramienta que lo repara; enrolarlo acopla el GitOps a la salud de
+#    Istio. Su tráfico sensible ya va cifrado (HTTPS a Git, TLS al
+#    apiserver). Documento comentado al final: NO re-añadir "por
+#    uniformidad".
+#  - istio-system: ni aparece (control plane no se captura a sí mismo;
+#    ztunnel/istio-cni en host-network — excepción por ADR).
+#
+# NOTA STRICT (regla permanente): jamás PeerAuthentication STRICT en
+# namespaces con admission webhooks que el apiserver llame (cert-manager,
+# security/ESO): el apiserver NO está en el mesh y no puede hacer mTLS ->
+# STRICT rompe la admission. STRICT, si algún día, es selectivo por app.
 # En ambient no hay sidecars: los pods corriendo se capturan sin restart en
 # cuanto aparece el label.
 apiVersion: v1
@@ -64,77 +70,78 @@ metadata:
     istio.io/dataplane-mode: ambient
   annotations:
     argocd.argoproj.io/sync-options: Prune=false
-# ===== PENDIENTES: descomentar al desplegar sus componentes =====
-# ---
-# apiVersion: v1
-# kind: Namespace
-# metadata:
-#   name: repositories
-#   labels:
-#     istio.io/dataplane-mode: ambient
-#   annotations:
-#     argocd.argoproj.io/sync-options: Prune=false
-# ---
-# apiVersion: v1
-# kind: Namespace
-# metadata:
-#   name: devops-tools
-#   labels:
-#     istio.io/dataplane-mode: ambient
-#   annotations:
-#     argocd.argoproj.io/sync-options: Prune=false
-# ---
-# apiVersion: v1
-# kind: Namespace
-# metadata:
-#   name: notifications
-#   labels:
-#     istio.io/dataplane-mode: ambient
-#   annotations:
-#     argocd.argoproj.io/sync-options: Prune=false
-# ---
-# apiVersion: v1
-# kind: Namespace
-# metadata:
-#   name: microservices
-#   labels:
-#     istio.io/dataplane-mode: ambient
-#   annotations:
-#     argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: secrets-manager
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: security
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: repositories
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: devops-tools
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: notifications
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: microservices
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+---
+# cert-manager entra en PERMISSIVE: el riesgo de webhooks no es el enrollment
+# (apiserver->webhook sigue llegando) sino un futuro STRICT (ver cabecera).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cert-manager
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
 
-# ===== EXCLUIDOS PERMANENTES: NO descomentar (control-plane / ADR) =====
+# ===== EXCLUIDOS PERMANENTES: NO descomentar =====
 # ---
 # apiVersion: v1
 # kind: Namespace
 # metadata:
 #   name: argocd
-#   labels:
-#     istio.io/dataplane-mode: ambient
-#   annotations:
-#     argocd.argoproj.io/sync-options: Prune=false
-# ---
-# apiVersion: v1
-# kind: Namespace
-# metadata:
-#   name: cert-manager
-#   labels:
-#     istio.io/dataplane-mode: ambient
-#   annotations:
-#     argocd.argoproj.io/sync-options: Prune=false
-# ---
-# apiVersion: v1
-# kind: Namespace
-# metadata:
-#   name: secrets-manager
-#   labels:
-#     istio.io/dataplane-mode: ambient
-#   annotations:
-#     argocd.argoproj.io/sync-options: Prune=false
-# ---
-# apiVersion: v1
-# kind: Namespace
-# metadata:
-#   name: security
 #   labels:
 #     istio.io/dataplane-mode: ambient
 #   annotations:

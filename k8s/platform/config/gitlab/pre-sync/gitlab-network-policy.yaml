@@ -43,21 +43,6 @@ spec:
               protocol: TCP
             - port: "2222"
               protocol: TCP
-    # Fallback ambient: probes del kubelet y tráfico interno del chart llegan
-    # vía ztunnel → identidad host/remote-node.
-    - fromEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "8181"
-              protocol: TCP
-            - port: "8080"
-              protocol: TCP
-            - port: "8075"
-              protocol: TCP
-            - port: "2222"
-              protocol: TCP
   egress:
     # Job hook shared-secrets usa kubectl contra el API server
     - toEntities:
@@ -102,17 +87,6 @@ spec:
         - ports:
             - port: "6379"
               protocol: TCP
-    # Fallback ambient: todo el egress (apiserver, postgres, redis, interno)
-    # sale capturado al ztunnel local por 15001/15008.
-    - toEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "15001"
-              protocol: TCP
-            - port: "15008"
-              protocol: TCP
 ---
 # Espejo de gitlab-zero-trust para los subcharts con labels MODERNOS
 # (certmanager controller/webhook/cainjector llevan app.kubernetes.io/instance=gitlab
@@ -147,21 +121,6 @@ spec:
       toPorts:
         - ports:
             - port: "8181"
-              protocol: TCP
-            - port: "8075"
-              protocol: TCP
-            - port: "2222"
-              protocol: TCP
-    # Fallback ambient: probes del kubelet y tráfico interno del chart llegan
-    # vía ztunnel → identidad host/remote-node.
-    - fromEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "8181"
-              protocol: TCP
-            - port: "8080"
               protocol: TCP
             - port: "8075"
               protocol: TCP
@@ -206,17 +165,6 @@ spec:
         - ports:
             - port: "6379"
               protocol: TCP
-    # Fallback ambient: todo el egress (apiserver, postgres, redis, interno)
-    # sale capturado al ztunnel local por 15001/15008.
-    - toEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "15001"
-              protocol: TCP
-            - port: "15008"
-              protocol: TCP
 ---
 # El webhook de cert-manager del subchart gitlab es un admission webhook:
 # el apiserver llama a 10250 (serving TLS) y el kubelet hace probe a 6080 (/healthz).
@@ -243,16 +191,5 @@ spec:
         - host
       toPorts:
         - ports:
-            - port: "6080"
-              protocol: TCP
-    # Fallback ambient: apiserver→webhook y probes del kubelet llegan vía
-    # ztunnel → identidad host/remote-node.
-    - fromEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "10250"
-              protocol: TCP
             - port: "6080"
               protocol: TCP
