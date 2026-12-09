@@ -9,7 +9,7 @@
 # Lista de enrollment por fases (Opción B: compatibilidad ambient vive en
 # config/<componente>/*-network-policy.yaml; components/ se mantienen puros).
 #
-# ACTIVOS (deploy ligero): data-services y headlamp — los únicos namespaces
+# ACTIVOS: data-services, headlamp y monitoring — los únicos namespaces
 # desplegados Y con fallback ambient ya presente en su capa config
 # (host/remote-node por la captura de ztunnel). El label captura el tráfico
 # AL INSTANTE: un namespace solo se descomenta cuando su config lleva el
@@ -46,16 +46,16 @@ metadata:
     istio.io/dataplane-mode: ambient
   annotations:
     argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
 # ===== PENDIENTES: descomentar al desplegar sus componentes =====
-# ---
-# apiVersion: v1
-# kind: Namespace
-# metadata:
-#   name: monitoring
-#   labels:
-#     istio.io/dataplane-mode: ambient
-#   annotations:
-#     argocd.argoproj.io/sync-options: Prune=false
 # ---
 # apiVersion: v1
 # kind: Namespace

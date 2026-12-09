@@ -228,6 +228,18 @@ spec:
         - ports:
             - port: "10250"
               protocol: TCP
+    # Fallback ambient (Opción B): todo egress de un pod enrollado sale
+    # capturado al ztunnel local (15001/15008) — cubre los scrapes a
+    # endpoints enrollados y el egress a apiserver.
+    - toEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "15001"
+              protocol: TCP
+            - port: "15008"
+              protocol: TCP
     # DNS: lo concede la CCNP dns-allowlist-clusterwide (L7); una regla L4 aquí lo anularía
     # Pendiente: redis-insight y pgadmin no exponen /metrics hoy (redis sí: 9121 arriba)
 ---
@@ -246,9 +258,11 @@ spec:
     matchLabels:
       app.kubernetes.io/name: alertmanager
   ingress:
-    # Probes del kubelet (httpGet /-/ready, puerto 9093)
+    # Probes del kubelet + fallback ambient (ztunnel hostNetwork entrega como
+    # host/remote-node): Prometheus, Grafana y gateway.
     - fromEntities:
         - host
+        - remote-node
       toPorts:
         - ports:
             - port: "9093"
@@ -275,6 +289,16 @@ spec:
       toPorts:
         - ports:
             - port: "1025"
+              protocol: TCP
+    # Fallback ambient: egress capturado al ztunnel local
+    - toEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "15001"
+              protocol: TCP
+            - port: "15008"
               protocol: TCP
 ---
 # Prometheus (UI/API 9090): edge (HTTPRoute prometheus.dev.lab) y Kiali (métricas del mesh).
@@ -325,4 +349,118 @@ spec:
       toPorts:
         - ports:
             - port: "3000"
+              protocol: TCP
+    # Fallback ambient: UI gateway y probes del kubelet vía ztunnel.
+    - fromEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+  egress:
+    # Datasource Prometheus/Alertmanager vía ztunnel local (egress capturado).
+    - toEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "15001"
+              protocol: TCP
+            - port: "15008"
+              protocol: TCP
+---
+# Operador kube-prometheus-stack (Opción B): webhook de admisión (10250),
+# probes (8080) y su reconcile al apiserver — todo llega/sale vía ztunnel
+# del nodo con identidad host/remote-node.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: prometheus-operator-config-zero-trust
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app: kube-prometheus-stack-operator
+  ingress:
+    - fromEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "10250"
+              protocol: TCP
+            - port: "8080"
+              protocol: TCP
+  egress:
+    - toEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "15001"
+              protocol: TCP
+            - port: "15008"
+              protocol: TCP
+---
+# kube-state-metrics: scrape de Prometheus llega vía ztunnel (8080) y su
+# egress al apiserver sale capturado al ztunnel local.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kube-state-metrics-config-zero-trust
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: kube-state-metrics
+  ingress:
+    - fromEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    - toEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "15001"
+              protocol: TCP
+            - port: "15008"
+              protocol: TCP
+---
+# Jobs de admisión (create/patch): su egress al apiserver sale capturado al
+# ztunnel local bajo ambient. Mismo selector que el doc de components/.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: prometheus-admission-jobs-config-zero-trust
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - kube-prometheus-stack-admission-create
+          - kube-prometheus-stack-admission-patch
+  egress:
+    - toEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "15001"
+              protocol: TCP
+            - port: "15008"
               protocol: TCP
