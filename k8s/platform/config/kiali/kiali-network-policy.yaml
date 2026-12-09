@@ -24,6 +24,15 @@ spec:
         - ports:
             - port: "20001"
               protocol: TCP
+    # Fallback ambient (Opción B): gateway y probes del kubelet llegan vía
+    # ztunnel del nodo — identidad host/remote-node.
+    - fromEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "20001"
+              protocol: TCP
   egress:
     # Métricas del mesh (istio_requests_total etc.)
     - toEndpoints:
@@ -42,4 +51,16 @@ spec:
       toPorts:
         - ports:
             - port: "15014"
+              protocol: TCP
+    # Fallback ambient: TODO el egress (apiserver, Prometheus, istiod) sale
+    # capturado al ztunnel local por 15001/15008 — las reglas anteriores
+    # quedan inertes mientras el pod esté capturado.
+    - toEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "15001"
+              protocol: TCP
+            - port: "15008"
               protocol: TCP
