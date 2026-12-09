@@ -55,6 +55,15 @@ metadata:
     istio.io/dataplane-mode: ambient
   annotations:
     argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kiali-operator
+  labels:
+    istio.io/dataplane-mode: ambient
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
 # ===== PENDIENTES: descomentar al desplegar sus componentes =====
 # ---
 # apiVersion: v1
@@ -92,15 +101,7 @@ metadata:
 #     istio.io/dataplane-mode: ambient
 #   annotations:
 #     argocd.argoproj.io/sync-options: Prune=false
-# ---
-# apiVersion: v1
-# kind: Namespace
-# metadata:
-#   name: kiali-operator
-#   labels:
-#     istio.io/dataplane-mode: ambient
-#   annotations:
-#     argocd.argoproj.io/sync-options: Prune=false
+
 # ===== EXCLUIDOS PERMANENTES: NO descomentar (control-plane / ADR) =====
 # ---
 # apiVersion: v1
