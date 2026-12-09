@@ -43,3 +43,72 @@ spec:
               protocol: TCP
             - port: "15672"
               protocol: TCP
+    # Fallback ambient: consumidores AMQP, probes del kubelet, scrape,
+    # gestión del operador y peers llegan vía ztunnel → host/remote-node.
+    - fromEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "5671"
+              protocol: TCP
+            - port: "5672"
+              protocol: TCP
+            - port: "15671"
+              protocol: TCP
+            - port: "15672"
+              protocol: TCP
+            - port: "15692"
+              protocol: TCP
+            - port: "4369"
+              protocol: TCP
+            - port: "25672"
+              protocol: TCP
+  egress:
+    # Fallback ambient: el egress a apiserver/clustering (rabbitmq-server-zero-trust
+    # en components/) sale capturado al ztunnel local por 15001/15008.
+    - toEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "15001"
+              protocol: TCP
+            - port: "15008"
+              protocol: TCP
+
+---
+
+# Salida del operador de RabbitMQ hacia la API de gestión del clúster (15672).
+# El egress al API server de Kubernetes ya lo cubre rabbitmq-operator-zero-trust
+# en components/ — no se duplica aquí.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: rabbitmq-operator-config-zero-trust
+  namespace: data-services
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: rabbitmq-cluster-operator
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: rabbitmq
+      toPorts:
+        - ports:
+            - port: "15672"
+              protocol: TCP
+    # Fallback ambient: el egress a apiserver y a rabbitmq sale capturado al
+    # ztunnel local por 15001/15008.
+    - toEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "15001"
+              protocol: TCP
+            - port: "15008"
+              protocol: TCP

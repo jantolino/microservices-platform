@@ -56,6 +56,17 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+    # Fallback ambient: gateway, argocd, prometheus, jenkins y probes del
+    # kubelet llegan vía ztunnel → identidad host/remote-node.
+    - fromEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+            - port: "8181"
+              protocol: TCP
   egress:
     # 1. Hacia Postgres
     - toEndpoints:
@@ -75,4 +86,15 @@ spec:
       toPorts:
         - ports:
             - port: "6379"
+              protocol: TCP
+    # Fallback ambient: el egress (postgres, redis, apiserver, interno) sale
+    # capturado al ztunnel local por 15001/15008.
+    - toEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "15001"
+              protocol: TCP
+            - port: "15008"
               protocol: TCP

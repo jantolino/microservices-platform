@@ -21,3 +21,24 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+    # Fallback ambient: gateway y probes del kubelet llegan vía ztunnel →
+    # identidad host/remote-node.
+    - fromEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    # Fallback ambient: el egress a redis:6379 (redis-insight-zero-trust en
+    # components/) sale capturado al ztunnel local por 15001/15008.
+    - toEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "15001"
+              protocol: TCP
+            - port: "15008"
+              protocol: TCP
