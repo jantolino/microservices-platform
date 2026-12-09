@@ -14,5 +14,5 @@ spec:
     - sonarqube.dev.lab
   rules:
     - backendRefs:
-        - name: sonarqube
+        - name: sonarqube-sonarqube
           port: 9000
