@@ -6,9 +6,27 @@
 # o un prune de esta Application podría intentar eliminar el namespace entero
 # (con todo lo que corre dentro).
 #
-# Lista de enrollment: TODOS los namespaces de foundation EXCEPTO istio-system
-# (queda EXENTO por ADR: el control plane no se captura a sí mismo; ztunnel y
-# istio-cni corren en host-network). Amplía la lista original de 6 del ADR.
+# Lista de enrollment por fases (Opción B: compatibilidad ambient vive en
+# config/<componente>/*-network-policy.yaml; components/ se mantienen puros).
+#
+# ACTIVOS (deploy ligero): data-services y headlamp — los únicos namespaces
+# desplegados Y con fallback ambient ya presente en su capa config
+# (host/remote-node por la captura de ztunnel). El label captura el tráfico
+# AL INSTANTE: un namespace solo se descomenta cuando su config lleva el
+# fallback (esta Application sync-wave 200 va DESPUÉS de todas las configs).
+#
+# PENDIENTES (comentados): descomentar al desplegar sus componentes con el
+# fallback ya añadido en su config.
+#
+# EXCLUIDOS PERMANENTES (bloques finales, NO descomentar):
+#  - istio-system ni aparece (control plane no se captura a sí mismo;
+#    ztunnel/istio-cni en host-network)
+#  - argocd: GitOps no puede depender del mesh que despliega — si ambient
+#    rompe sus CNPs la plataforma pierde autorreparación
+#  - cert-manager: apiserver→webhook llegaría vía ztunnel y no casaría con
+#    fromEntities: kube-apiserver
+#  - secrets-manager (vault) y security (ESO): si ESO→vault muere, ningún
+#    componente recibe sus Secrets
 # En ambient no hay sidecars: los pods corriendo se capturan sin restart en
 # cuanto aparece el label.
 apiVersion: v1
@@ -23,98 +41,100 @@ metadata:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: monitoring
-  labels:
-    istio.io/dataplane-mode: ambient
-  annotations:
-    argocd.argoproj.io/sync-options: Prune=false
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: repositories
-  labels:
-    istio.io/dataplane-mode: ambient
-  annotations:
-    argocd.argoproj.io/sync-options: Prune=false
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: devops-tools
-  labels:
-    istio.io/dataplane-mode: ambient
-  annotations:
-    argocd.argoproj.io/sync-options: Prune=false
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: notifications
-  labels:
-    istio.io/dataplane-mode: ambient
-  annotations:
-    argocd.argoproj.io/sync-options: Prune=false
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: microservices
-  labels:
-    istio.io/dataplane-mode: ambient
-  annotations:
-    argocd.argoproj.io/sync-options: Prune=false
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: argocd
-  labels:
-    istio.io/dataplane-mode: ambient
-  annotations:
-    argocd.argoproj.io/sync-options: Prune=false
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: cert-manager
-  labels:
-    istio.io/dataplane-mode: ambient
-  annotations:
-    argocd.argoproj.io/sync-options: Prune=false
----
-apiVersion: v1
-kind: Namespace
-metadata:
   name: headlamp
   labels:
     istio.io/dataplane-mode: ambient
   annotations:
     argocd.argoproj.io/sync-options: Prune=false
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: kiali-operator
-  labels:
-    istio.io/dataplane-mode: ambient
-  annotations:
-    argocd.argoproj.io/sync-options: Prune=false
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: secrets-manager
-  labels:
-    istio.io/dataplane-mode: ambient
-  annotations:
-    argocd.argoproj.io/sync-options: Prune=false
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: security
-  labels:
-    istio.io/dataplane-mode: ambient
-  annotations:
-    argocd.argoproj.io/sync-options: Prune=false
+# ===== PENDIENTES: descomentar al desplegar sus componentes =====
+# ---
+# apiVersion: v1
+# kind: Namespace
+# metadata:
+#   name: monitoring
+#   labels:
+#     istio.io/dataplane-mode: ambient
+#   annotations:
+#     argocd.argoproj.io/sync-options: Prune=false
+# ---
+# apiVersion: v1
+# kind: Namespace
+# metadata:
+#   name: repositories
+#   labels:
+#     istio.io/dataplane-mode: ambient
+#   annotations:
+#     argocd.argoproj.io/sync-options: Prune=false
+# ---
+# apiVersion: v1
+# kind: Namespace
+# metadata:
+#   name: devops-tools
+#   labels:
+#     istio.io/dataplane-mode: ambient
+#   annotations:
+#     argocd.argoproj.io/sync-options: Prune=false
+# ---
+# apiVersion: v1
+# kind: Namespace
+# metadata:
+#   name: notifications
+#   labels:
+#     istio.io/dataplane-mode: ambient
+#   annotations:
+#     argocd.argoproj.io/sync-options: Prune=false
+# ---
+# apiVersion: v1
+# kind: Namespace
+# metadata:
+#   name: microservices
+#   labels:
+#     istio.io/dataplane-mode: ambient
+#   annotations:
+#     argocd.argoproj.io/sync-options: Prune=false
+# ---
+# apiVersion: v1
+# kind: Namespace
+# metadata:
+#   name: kiali-operator
+#   labels:
+#     istio.io/dataplane-mode: ambient
+#   annotations:
+#     argocd.argoproj.io/sync-options: Prune=false
+# ===== EXCLUIDOS PERMANENTES: NO descomentar (control-plane / ADR) =====
+# ---
+# apiVersion: v1
+# kind: Namespace
+# metadata:
+#   name: argocd
+#   labels:
+#     istio.io/dataplane-mode: ambient
+#   annotations:
+#     argocd.argoproj.io/sync-options: Prune=false
+# ---
+# apiVersion: v1
+# kind: Namespace
+# metadata:
+#   name: cert-manager
+#   labels:
+#     istio.io/dataplane-mode: ambient
+#   annotations:
+#     argocd.argoproj.io/sync-options: Prune=false
+# ---
+# apiVersion: v1
+# kind: Namespace
+# metadata:
+#   name: secrets-manager
+#   labels:
+#     istio.io/dataplane-mode: ambient
+#   annotations:
+#     argocd.argoproj.io/sync-options: Prune=false
+# ---
+# apiVersion: v1
+# kind: Namespace
+# metadata:
+#   name: security
+#   labels:
+#     istio.io/dataplane-mode: ambient
+#   annotations:
+#     argocd.argoproj.io/sync-options: Prune=false

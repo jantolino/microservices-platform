@@ -35,3 +35,12 @@ spec:
         - ports:
             - port: "4466"
               protocol: TCP
+    # Fallback ambient (Opción B): gateway, scrape y probes del kubelet llegan
+    # al pod vía ztunnel del nodo — identidad host/remote-node.
+    - fromEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "4466"
+              protocol: TCP

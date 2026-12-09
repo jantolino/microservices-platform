@@ -5,17 +5,19 @@ metadata:
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
-    platform.dev/wave: "100"
+    platform.dev/wave: "200"
     platform.dev/stage: config
     platform.dev/group: service-mesh
   annotations:
-    # Wave 100 (primera del bloque config 1xx): enrolla los 12 namespaces en
-    # ambient UNA VEZ desplegados todos los componentes (waves 00-13). Solo
-    # requiere istio+ztunnel (wave 00) ya arriba — no depende de las demás
-    # configs. En ambient no hay sidecars: el label captura los pods corriendo
-    # sin restart. Los manifests son kind: Namespace parciales con Prune=false
-    # (ver config/ambient-enrollment/).
-    argocd.argoproj.io/sync-wave: "100"
+    # Wave 200 (ÚLTIMA del despliegue): enrolla los namespaces ACTIVOS de
+    # config/ambient-enrollment/ — lista por fases (deploy ligero: solo
+    # data-services y headlamp; resto comentado, control-plane excluido).
+    # REQUISITO DRO (Opción B): debe ser la última wave — el fallback ambient
+    # vive en las CNPs de config/* (107/118), que deben aterrizar ANTES de
+    # que el label capture el tráfico. En ambient no hay sidecars: el label
+    # captura los pods corriendo sin restart. Manifests kind: Namespace
+    # parciales con Prune=false.
+    argocd.argoproj.io/sync-wave: "200"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
