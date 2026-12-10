@@ -24,15 +24,8 @@ spec:
         - ports:
             - port: "2020"
               protocol: TCP
-    # Fallback ambient: scrape y probes del kubelet llegan vía ztunnel →
-    # identidad host/remote-node.
-    - fromEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "2020"
-              protocol: TCP
+    # Scrape y probes del kubelet bajo captura ambient:
+    # config/ambient-enrollment/fluent-bit-collector-network-policy-requerid-from-enrollment.yaml
   egress:
     # Envío de logs a OpenSearch (HTTP 9200); fluent-bit bufferiza y reintenta
     # si esta regla aún no está aplicada
@@ -43,16 +36,4 @@ spec:
       toPorts:
         - ports:
             - port: "9200"
-              protocol: TCP
-    # Fallback ambient: el egress a OpenSearch y al apiserver (probes/lectura
-    # en components/fluent-bit-collector-zero-trust) sale capturado al
-    # ztunnel local por 15001/15008.
-    - toEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "15001"
-              protocol: TCP
-            - port: "15008"
               protocol: TCP

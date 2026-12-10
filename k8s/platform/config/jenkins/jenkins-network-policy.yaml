@@ -70,17 +70,9 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
-    # Fallback ambient: gateway, prometheus, agentes JNLP, webhooks y probes
-    # del kubelet llegan vía ztunnel → identidad host/remote-node.
-    - fromEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "8080"
-              protocol: TCP
-            - port: "50000"
-              protocol: TCP
+    # Compatibilidad ambient (gateway, prometheus, agentes JNLP, webhooks y
+    # probes vía ztunnel): config/ambient-enrollment/jenkins-network-policy-
+    # requerid-from-enrollment.yaml
   egress:
     # 1. GitLab (clone de código + notificaciones de estado)
     - toEndpoints:
@@ -110,17 +102,6 @@ spec:
       toPorts:
         - ports:
             - port: "8081"
-              protocol: TCP
-    # Fallback ambient: todo el egress del controller sale capturado al
-    # ztunnel local por 15001/15008.
-    - toEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "15001"
-              protocol: TCP
-            - port: "15008"
               protocol: TCP
 ---
 # Egress de los pods de agente dinámicos de Jenkins (plugin kubernetes).
@@ -203,14 +184,3 @@ spec:
           rules:
             dns:
               - matchPattern: "**.cluster.local"
-    # Fallback ambient: el registro JNLP y todo el egress del agente sale
-    # capturado al ztunnel local por 15001/15008.
-    - toEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "15001"
-              protocol: TCP
-            - port: "15008"
-              protocol: TCP

@@ -46,15 +46,8 @@ spec:
         - ports:
             - port: "8081"
               protocol: TCP
-    # Fallback ambient: gateway, jenkins, prometheus y probes del kubelet
-    # llegan vía ztunnel → identidad host/remote-node.
-    - fromEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "8081"
-              protocol: TCP
+    # Gateway, jenkins, prometheus y probes del kubelet bajo captura ambient:
+    # config/ambient-enrollment/nexus-network-policy-requerid-from-enrollment.yaml
   egress:
     # DNS L7: resolución de los upstreams de proxy repos de runtime.
     # Repite **.cluster.local para no anular el filtro L7 de la
@@ -81,44 +74,4 @@ spec:
       toPorts:
         - ports:
             - port: "443"
-              protocol: TCP
-    # Fallback ambient: todo el egress (apiserver, postgres, FQDN upstreams —
-    # la regla toFQDNs queda inerte bajo captura) sale al ztunnel local por
-    # 15001/15008.
-    - toEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "15001"
-              protocol: TCP
-            - port: "15008"
-              protocol: TCP
----
-# Job de config del chart (rotación de admin vía REST API): su egress en
-# components/ (nexus-config-job-egress-zero-trust: DNS + nexus:8081) queda
-# capturado bajo ambient — si el Job corre tras el enrollment muere en
-# default-deny. Sin ingress en ninguna CNP → solo egress.
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: nexus-config-job-config-zero-trust
-  namespace: devops-tools
-  labels:
-    part-of: microservices-platform
-spec:
-  endpointSelector:
-    matchLabels:
-      app.kubernetes.io/name: nexus3
-      app.kubernetes.io/instance: nexus3
-      app.kubernetes.io/component: config-job
-  egress:
-    - toEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "15001"
-              protocol: TCP
-            - port: "15008"
               protocol: TCP

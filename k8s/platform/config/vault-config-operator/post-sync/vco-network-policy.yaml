@@ -1,8 +1,8 @@
-# Config post-deploy del Vault Config Operator (Opción B): scrape de
-# Prometheus a métricas (8443, kube-rbac-proxy) y compatibilidad ambient —
-# el apiserver llama a sus webhooks (9443), el kubelet hace probes (8081) y
-# su egress a Vault (8200) y al apiserver sale capturado — todo vía ztunnel
-# con identidad host/remote-node.
+# Config post-deploy del Vault Config Operator: scrape de Prometheus a
+# métricas (8443, kube-rbac-proxy). Compatibilidad ambient (webhooks
+# apiserver 9443, probes 8081, egress capturado) en
+# config/ambient-enrollment/vault-config-operator-network-policy-requerid-
+# from-enrollment.yaml.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -24,25 +24,4 @@ spec:
       toPorts:
         - ports:
             - port: "8443"
-              protocol: TCP
-    - fromEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "8081"
-              protocol: TCP
-            - port: "8443"
-              protocol: TCP
-            - port: "9443"
-              protocol: TCP
-  egress:
-    - toEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "15001"
-              protocol: TCP
-            - port: "15008"
               protocol: TCP

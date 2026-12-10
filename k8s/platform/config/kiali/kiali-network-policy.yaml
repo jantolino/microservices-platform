@@ -24,15 +24,8 @@ spec:
         - ports:
             - port: "20001"
               protocol: TCP
-    # Fallback ambient (Opción B): gateway y probes del kubelet llegan vía
-    # ztunnel del nodo — identidad host/remote-node.
-    - fromEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "20001"
-              protocol: TCP
+    # Gateway y probes del kubelet bajo captura ambient:
+    # config/ambient-enrollment/kiali-network-policy-requerid-from-enrollment.yaml
   egress:
     # Métricas del mesh (istio_requests_total etc.)
     - toEndpoints:
@@ -51,41 +44,4 @@ spec:
       toPorts:
         - ports:
             - port: "15014"
-              protocol: TCP
-    # Fallback ambient: TODO el egress (apiserver, Prometheus, istiod) sale
-    # capturado al ztunnel local por 15001/15008 — las reglas anteriores
-    # quedan inertes mientras el pod esté capturado.
-    - toEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "15001"
-              protocol: TCP
-            - port: "15008"
-              protocol: TCP
----
-# kiali-operator (ns kiali-operator, ENROLLADO en ambient): su único flujo es
-# egress al API server — capturado al ztunnel local. Sin esta regla el
-# operador queda aislado y cae al aplicar el label.
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: kiali-operator-config-zero-trust
-  namespace: kiali-operator
-  labels:
-    part-of: microservices-platform
-spec:
-  endpointSelector:
-    matchLabels:
-      app.kubernetes.io/name: kiali-operator
-  egress:
-    - toEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "15001"
-              protocol: TCP
-            - port: "15008"
               protocol: TCP

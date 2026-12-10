@@ -47,15 +47,8 @@ spec:
         - ports:
             - port: "9000"
               protocol: TCP
-    # Fallback ambient: gateway, prometheus, scanner jenkins y probes del
-    # kubelet llegan vía ztunnel → identidad host/remote-node.
-    - fromEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "9000"
-              protocol: TCP
+    # Gateway, prometheus, scanner jenkins y probes del kubelet bajo captura
+    # ambient: config/ambient-enrollment/sonarqube-network-policy-requerid-from-enrollment.yaml
   egress:
     # Webhooks de quality gate hacia Jenkins (mismo ns)
     - toEndpoints:
@@ -64,15 +57,4 @@ spec:
       toPorts:
         - ports:
             - port: "8080"
-              protocol: TCP
-    # Fallback ambient: webhook→jenkins, postgres y apiserver salen
-    # capturados al ztunnel local por 15001/15008.
-    - toEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "15001"
-              protocol: TCP
-            - port: "15008"
               protocol: TCP
