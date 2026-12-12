@@ -14,6 +14,7 @@ labels:
 #  -1 → las CNP *-requerid-from-enrollment aterrizan ANTES de los labels.
 #   0 → namespaces-add-ambient-labels.yaml (activa la captura).
 resources:
+  - ambient-dataplane-exceptions-ccnp.yaml
   - cert-manager-network-policy-requerid-from-enrollment.yaml
   - external-secrets-network-policy-requerid-from-enrollment.yaml
   - fluent-bit-collector-network-policy-requerid-from-enrollment.yaml
