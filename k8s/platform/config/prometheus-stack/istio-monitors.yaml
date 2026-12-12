@@ -1,8 +1,9 @@
-# Scrape del mesh para Kiali (istio_requests_total, métricas de istiod/ztunnel/gateway).
-# Labels de pods/puertos NO VERIFICADO contra los charts de Istio 1.32.1:
-# istiod Service `istiod` puerto http-monitoring (15014), ztunnel pod :15020,
-# gateway (envoy) :15090 /stats/prometheus. Las reglas de CNP están en
-# prometheus-scrape-network-policy.yaml.
+# Scrape del mesh para Kiali (istio_requests_total + istio_tcp_* L4 de ambient).
+# Verificado contra el DS live: ztunnel expone :15020 (annotations prometheus.io/*
+# las ignora kube-prometheus-stack → este PodMonitor es el único camino).
+# ztunnel/ingressgateway son PodMonitor (sin Service); istiod ServiceMonitor vía
+# Service `istiod` puerto http-monitoring. Egress whitelist en
+# prometheus-scrape-network-policy.yaml (istiod 15014, ztunnel 15020, gw 15090).
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -38,7 +39,7 @@ spec:
     matchNames:
       - istio-system
   podMetricsEndpoints:
-    - port: ztunnel-stats
+    - targetPort: 15020
       path: /metrics
       interval: 30s
 ---

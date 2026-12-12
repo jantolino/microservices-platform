@@ -48,10 +48,22 @@ extraVolumes:
   - name: opensearch-node-tls
     secret:
       secretName: opensearch-node-tls
+  # Minikube docker-driver: /var/log/containers/*.log son symlinks a
+  # /var/lib/docker/containers/<id>-json.log — FUERA del mount /var/log del
+  # chart. Sin este hostPath el tail encuentra 0 ficheros (verificado con un
+  # fluent-bit -i tail -o stdout dentro del pod). DirectoryOrCreate = inofensivo
+  # en runtimes containerd (dir vacío que el glob ignora).
+  - name: docker-containers
+    hostPath:
+      path: /var/lib/docker/containers
+      type: DirectoryOrCreate
 
 extraVolumeMounts:
   - name: opensearch-node-tls
     mountPath: /fluent-bit/etc/certs
+    readOnly: true
+  - name: docker-containers
+    mountPath: /var/lib/docker/containers
     readOnly: true
 
 config:
